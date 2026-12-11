@@ -80,7 +80,7 @@ The ability button is Shift (or the touch button above the thumb, bottom right).
 
 Band order is now Green, Red, Gold, Grey, Violet. Resonant objects per area grow as you go: Ashspire 1, Emberwick 2, Wheatmoor 3, Greywell 4, Duskmere 5 (`steps` in `bands.json`). Point targets climb too: 6, 8, 9, 10, 11. Ashspire's resonant objects restore Green.
 
-Regions run east in color order, each behind the last: Ashspire (Green), Emberwick (Red), Wheatmoor (Gold), Greywell (Grey), Duskmere (Violet). An exit with `requires` stays shut until one of the current region's resonant objects is home in the nest (the other two finish restoring that color and unlock its crow type) (`blocked` is the message shown). Leaving home flies straight to the frontier, the furthest region you have opened, so a short day is spent there and not in transit. A resonant object you are still carrying at dusk comes home with you; land on the nest to place it. A roof's landing line is 6px above the house height, so an item on a roof needs `up` of at least `h + 6`.
+Regions run east in color order, each behind the last: Ashspire (Green), Emberwick (Red), Wheatmoor (Gold), Greywell (Grey), Duskmere (Violet). An exit with `requires` stays shut until all of the current region's resonant objects are home in the nest (the message shows how many so far) (`blocked` is the message shown). Leaving home flies straight to the frontier, the furthest region you have opened, so a short day is spent there and not in transit. A resonant object you are still carrying at dusk comes home with you; land on the nest to place it. A roof's landing line is 6px above the house height, so an item on a roof needs `up` of at least `h + 6`.
 
 ## The day loop
 

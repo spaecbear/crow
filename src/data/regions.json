@@ -31,7 +31,7 @@
     "dayTimer": true,
     "pointsToReveal": 6,
     "ground": "street",
-    "exits": {"left": {"to": "home", "spawn": "right"}, "right": {"to": "emberwick", "spawn": "left", "requires": "green", "blocked": "The way east is still grey.\nBring this place's resonant object home first."}},
+    "exits": {"left": {"to": "home", "spawn": "right"}, "right": {"to": "emberwick", "spawn": "left", "requires": "green", "blocked": "The way east is still grey.\nBring all of this place's resonant objects home first."}},
     "spawns": {"default": [40, 228], "left": [40, 228], "right": [1880, 170]},
     "objects": [
       {"type": "tree", "x": 40, "h": 160, "branches": [[-30, 50, 30], [0, 92, 40], [-34, 120, 34]]},
@@ -76,7 +76,7 @@
     "dayTimer": true,
     "pointsToReveal": 8,
     "ground": "street",
-    "exits": {"left": {"to": "ashspire", "spawn": "right"}, "right": {"to": "wheatmoor", "spawn": "left", "requires": "red", "blocked": "The way east is still grey.\nBring this place's resonant object home first."}},
+    "exits": {"left": {"to": "ashspire", "spawn": "right"}, "right": {"to": "wheatmoor", "spawn": "left", "requires": "red", "blocked": "The way east is still grey.\nBring all of this place's resonant objects home first."}},
     "spawns": {"default": [40, 200], "left": [40, 200], "right": [2040, 170]},
     "objects": [
       {"type": "tree", "x": 40, "h": 170, "branches": [[-30, 60, 30], [0, 100, 40], [-34, 140, 34]]},
@@ -129,7 +129,7 @@
     "dayTimer": true,
     "pointsToReveal": 9,
     "ground": "grass",
-    "exits": {"left": {"to": "emberwick", "spawn": "right"}, "right": {"to": "greywell", "spawn": "left", "requires": "gold", "blocked": "The way east is still grey.\nBring this place's resonant object home first."}},
+    "exits": {"left": {"to": "emberwick", "spawn": "right"}, "right": {"to": "greywell", "spawn": "left", "requires": "gold", "blocked": "The way east is still grey.\nBring all of this place's resonant objects home first."}},
     "spawns": {"default": [40, 200], "left": [40, 200], "right": [2200, 170]},
     "objects": [
       {"type": "tree", "x": 60, "h": 200, "branches": [[-30, 70, 30], [0, 120, 40], [-34, 170, 34]]},
@@ -178,7 +178,7 @@
     "dayTimer": true,
     "pointsToReveal": 10,
     "ground": "street",
-    "exits": {"left": {"to": "wheatmoor", "spawn": "right"}, "right": {"to": "duskmere", "spawn": "left", "requires": "grey", "blocked": "The way east is still grey.\nBring this place's resonant object home first."}},
+    "exits": {"left": {"to": "wheatmoor", "spawn": "right"}, "right": {"to": "duskmere", "spawn": "left", "requires": "grey", "blocked": "The way east is still grey.\nBring all of this place's resonant objects home first."}},
     "spawns": {"default": [40, 200], "left": [40, 200], "right": [2200, 170]},
     "objects": [
       {"type": "tree", "x": 40, "h": 180, "branches": [[-30, 60, 30], [0, 100, 40], [-34, 140, 34]]},

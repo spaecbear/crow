@@ -442,9 +442,9 @@ export class LevelScene extends Phaser.Scene {
     if (n) this.toast(n > 1 ? 'Cats, gone.' : 'Off the roof it goes.', 1200);
   }
 
-  /** An exit opens once one resonant object of its band is home in the nest. */
+  /** An exit opens once every resonant object of its band is home in the nest. */
   private opened(ex: Exit) {
-    return !ex.requires || bandSteps(ex.requires as BandId) >= 1;
+    return !ex.requires || bandFull(ex.requires as BandId);
   }
 
   private frontier() {
@@ -730,7 +730,10 @@ export class LevelScene extends Phaser.Scene {
       // Leaving home flies straight to the frontier: the furthest region you have opened.
       if (ex && r.id === 'home') return this.go(this.frontier(), 'left');
       if (ex && this.opened(ex)) return this.go(ex.to, ex.spawn);
-      if (ex?.blocked && !this.blockedShown) { this.blockedShown = true; this.toast(ex.blocked); this.time.delayedCall(4000, () => (this.blockedShown = false)); }
+      if (ex?.blocked && !this.blockedShown) {
+        this.blockedShown = true;
+        const b = BANDS.find(x => x.id === ex.requires)!;
+        this.toast(`${ex.blocked} (${bandSteps(b.id)} of ${b.steps})`); this.time.delayedCall(4000, () => (this.blockedShown = false)); }
       this.crow.x = r.width; this.crow.vx = Math.min(0, this.crow.vx);
     }
 

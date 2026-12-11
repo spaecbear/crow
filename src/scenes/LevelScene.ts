@@ -14,7 +14,7 @@ import { saveGame } from '../systems/save';
 import { sfx } from '../systems/sfx';
 import { RestorePipeline } from '../systems/restorePipeline';
 if (import.meta.env.DEV) (window as any).__state = state;
-import { buildWorld, perchBelow, Region } from '../systems/world';
+import { buildWorld, Exit, perchBelow, Region } from '../systems/world';
 
 interface ItemDef { id: string; name: string; rarity: string; band?: string; flavor: string }
 const ITEMS: ItemDef[] = itemsData as ItemDef[];
@@ -133,6 +133,8 @@ export class LevelScene extends Phaser.Scene {
     this.leaving = false;
     this.duskWarned = false; this.newDayQueued = false;
     this.slowT = 0;
+    // Objects from the last scene are destroyed on restart; drop references to them.
+    this.sun = undefined; this.skySun = undefined; this.skySunGlow = undefined; this.timeText = undefined;
     this.bandPips = []; this.slowBtn = []; this.modal = null;
     this.retiredViews = [];
     this.shelfOpen = false;
@@ -393,11 +395,16 @@ export class LevelScene extends Phaser.Scene {
     if (n) this.toast(n > 1 ? 'Cats, gone.' : 'Off the roof it goes.', 1200);
   }
 
+  /** An exit opens once one resonant object of its band is home in the nest. */
+  private opened(ex: Exit) {
+    return !ex.requires || bandSteps(ex.requires as BandId) >= 1;
+  }
+
   private frontier() {
     let id = 'ashspire';
     for (;;) {
       const ex = (REGIONS as Region[]).find(x => x.id === id)?.exits.right;
-      if (!ex || (ex.requires && !bandFull(ex.requires as BandId))) return id;
+      if (!ex || !this.opened(ex)) return id;
       id = ex.to;
     }
   }
@@ -663,7 +670,7 @@ export class LevelScene extends Phaser.Scene {
       const ex = r.exits.right;
       // Leaving home flies straight to the frontier: the furthest region you have opened.
       if (ex && r.id === 'home') return this.go(this.frontier(), 'left');
-      if (ex && (!ex.requires || bandFull(ex.requires as BandId))) return this.go(ex.to, ex.spawn);
+      if (ex && this.opened(ex)) return this.go(ex.to, ex.spawn);
       if (ex?.blocked && !this.blockedShown) { this.blockedShown = true; this.toast(ex.blocked); this.time.delayedCall(4000, () => (this.blockedShown = false)); }
       this.crow.x = r.width; this.crow.vx = Math.min(0, this.crow.vx);
     }

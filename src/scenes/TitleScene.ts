@@ -5,38 +5,39 @@ import { firstCrow, hatchling, lookFor } from '../systems/lineage';
 import { clearSave, hasSave, loadGame } from '../systems/save';
 import { sfx } from '../systems/sfx';
 import { SEASONS, state } from '../systems/state';
+import { txt } from '../systems/text';
 
-const FONT = { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', resolution: 4 };
 
 export class TitleScene extends Phaser.Scene {
   private options: { label: string; run: () => void }[] = [];
-  private texts: Phaser.GameObjects.Text[] = [];
+  private texts: Phaser.GameObjects.BitmapText[] = [];
   private sel = 0;
   private confirmNew = false;
-  private info!: Phaser.GameObjects.Text;
+  private info!: Phaser.GameObjects.BitmapText;
 
   constructor() { super('Title'); }
 
   create() {
     this.confirmNew = false;
-    this.cameras.main.setBackgroundColor('#4a4c56');
-    const g = this.add.graphics();
-    // Dusky hills and the home tree in silhouette.
-    g.fillStyle(0x5a5c66).fillRect(0, 110, GAME_W, 70);
-    g.fillStyle(0x3e4048);
-    for (let i = 0; i < 8; i++) g.fillCircle(i * 50, 190, 50 + (i * 17) % 20);
-    g.fillStyle(0x2a2a30).fillRect(240, 40, 10, 140);
-    g.fillCircle(245, 40, 30).fillCircle(222, 58, 22).fillCircle(268, 52, 24);
-    g.fillRect(205, 104, 40, 3);
+    // Dusk over the home tree, drawn from the game's own art.
+    this.add.image(0, 0, 'sky').setOrigin(0).setTint(0x6a5c84);
+    this.add.tileSprite(0, 60, GAME_W, 90, 'bg-far').setOrigin(0).setTint(0x8a7aa0);
+    this.add.tileSprite(0, 122, GAME_W, 64, 'bg-hills').setOrigin(0).setTint(0x6a6a88);
+    this.add.tileSprite(0, 150, GAME_W, 40, 'bg-near-hills').setOrigin(0).setTint(0x4a4a64);
+    this.add.tileSprite(238, 40, 14, 140, 'bark').setOrigin(0).setTint(0x8a7a90);
+    this.add.tileSprite(205, 104, 33, 4, 'branch').setOrigin(0).setTint(0x8a7a90);
+    this.add.image(220, 66, 'leaves-a').setTint(0x6a7090);
+    this.add.image(266, 52, 'leaves-a').setFlipX(true).setTint(0x6a7090);
+    this.add.image(246, 34, 'leaves-big').setTint(0x6a7090);
     const saved = hasSave();
     if (saved) loadGame();
     const crow = makeCrowView(this, lookFor(saved ? state.crow : { type: 'common', mutation: null })).container;
-    crow.setPosition(222, 104);
+    crow.setPosition(222, 105);
     (crow.list as Phaser.GameObjects.Sprite[]).forEach(s => s.setFlipX(true));
 
-    this.add.text(30, 46, 'The Crow', { ...FONT, fontSize: '24px' }).setShadow(2, 2, '#000', 0);
-    this.add.text(32, 76, 'carry what is left', { ...FONT, color: '#b8b4ac' });
-    this.info = this.add.text(32, GAME_H - 14, '', { ...FONT, color: '#8a8690' });
+    txt(this, 30, 38, 'The Crow', { scale: 3 });
+    txt(this, 32, 72, 'carry what is left', { color: '#b8b4ac' });
+    this.info = txt(this, 32, GAME_H - 16, '', { color: '#8a8690' });
 
     if (saved) {
       const h = hatchling(state.crow.type);
@@ -49,7 +50,7 @@ export class TitleScene extends Phaser.Scene {
       this.options = [{ label: 'Begin', run: () => this.newGame(true) }];
     }
     this.texts = this.options.map((o, i) => {
-      const t = this.add.text(32, 100 + i * 14, o.label, FONT).setInteractive({ useHandCursor: true });
+      const t = txt(this, 32, 100 + i * 14, o.label).setInteractive({ useHandCursor: true });
       t.on('pointerdown', () => { sfx.unlock(); if (this.sel === i || this.sys.game.device.input.touch) { this.sel = i; this.choose(); } else { this.sel = i; this.refresh(); } });
       return t;
     });
@@ -66,7 +67,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private refresh() {
-    this.texts.forEach((t, i) => t.setText(`${i === this.sel ? '> ' : '  '}${this.options[i].label}`).setColor(i === this.sel ? '#ffffff' : '#a8a4ac'));
+    this.texts.forEach((t, i) => t.setText(`${i === this.sel ? '> ' : '  '}${this.options[i].label}`).setTint(i === this.sel ? 0xffffff : 0xa8a4ac));
   }
 
   private choose() { sfx.select(); this.options[this.sel].run(); }

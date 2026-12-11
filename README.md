@@ -50,6 +50,20 @@ Stamina refills only while perched. Walking off a perch gives 100 ms of coyote t
 
 All flight numbers are in `src/config.ts` (`FLIGHT`, `ZONES`, `CAMERA`), along with `SLOW_TIME`. Slow-time length per crow is `slowTime` in `hatchlings.json`. The flight code is `src/systems/crow.ts`.
 
+## Art
+
+All art is real PNG files in `public/assets/`, so an artist can open and replace any of them. They are drawn pixel by pixel by `tools/make-art.mjs` (definitions in `tools/art/`: `characters.mjs` for the crow, items, cat and car; `world.mjs` for tiles, props and backgrounds; `font.mjs` for the 5x7 pixel font). After editing a definition, run:
+
+```bash
+npm run art
+```
+
+Things to know when replacing art:
+- The world is painted in full color and the color shader desaturates it, so draw in real colors. Each band brings back its own hues (Grey restores blues).
+- The crow is six layered 16x16 sheets (`crow-body`, `-eyes`, `-tips`, `-sheen`, `-patch`, `-crest`), five frames each: wings up, mid, down, perched, glide. The body is greyscale because each hatchling tints it (`colors` in `hatchlings.json`).
+- `sky.png` is greyscale too; the time of day tints it.
+- Walls, roofs, bark, branches, street, grass and the background layers tile, so keep their edges seamless.
+
 ## Layout
 
 - `src/data/regions.json`: level layouts (trees, houses, wires, updrafts, gusts, cats, item spawns) and exits
@@ -57,6 +71,8 @@ All flight numbers are in `src/config.ts` (`FLIGHT`, `ZONES`, `CAMERA`), along w
 - `src/data/*.json`: also bands, items (names and flavor text)
 - `src/systems/lineage.ts`: clutches, names, mutations, best find
 - `src/systems/panels.ts`: clutch picker and Lineage Book
+- `src/systems/text.ts`: pixel font text helper (`txt()`)
+- `src/systems/sprites.ts`: loads everything in `public/assets`
 - `src/systems/save.ts`: versioned localStorage save (`the-crow.save`) and `migrate()`. Bump `SAVE_VERSION` and add an upgrade step in `migrate()` whenever the save shape changes
 - `src/systems/sfx.ts`: placeholder WebAudio sounds (flap, pickup, deposit, hit, caw, resonant hum)
 - `src/scenes/TitleScene.ts`: title, Continue / New lineage

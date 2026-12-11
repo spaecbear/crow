@@ -9,6 +9,7 @@ import { BANDS, bandFull, bandLevel, bandSteps, SEASONS, state } from '../system
 import { bestFind, hatchling, lookFor, makeClutch, CrowData } from '../systems/lineage';
 import { ClutchPanel, LineagePanel } from '../systems/panels';
 import { makeCrowView } from '../systems/crow';
+import { txt } from '../systems/text';
 import { saveGame } from '../systems/save';
 import { sfx } from '../systems/sfx';
 import { RestorePipeline } from '../systems/restorePipeline';
@@ -20,7 +21,6 @@ const ITEMS: ItemDef[] = itemsData as ItemDef[];
 const itemDef = (id: string) => ITEMS.find(i => i.id === id)!;
 const REGIONS = regionsData as unknown as Region[];
 
-const FONT = { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', resolution: 4 };
 const GRAB_RANGE = 14;
 
 // Sky keyframes from dawn to dusk (the run timer).
@@ -84,7 +84,7 @@ export class LevelScene extends Phaser.Scene {
   private nest: Perch | null = null;
   private shelfAnchor: { x: number; y: number } | null = null;
   private shelfIcons: Phaser.GameObjects.Image[] = [];
-  private sky!: Phaser.GameObjects.Rectangle;
+  private sky!: Phaser.GameObjects.Image;
   private leaving = false;
   private duskWarned = false;
   private fx: RestorePipeline | null = null;
@@ -104,10 +104,10 @@ export class LevelScene extends Phaser.Scene {
   private staminaBar!: Phaser.GameObjects.Rectangle;
   private carrySlot!: Phaser.GameObjects.Image;
   private sun?: Phaser.GameObjects.Arc;
-  private dayText!: Phaser.GameObjects.Text;
-  private toastText!: Phaser.GameObjects.Text;
-  private grabHint!: Phaser.GameObjects.Text;
-  private debug!: Phaser.GameObjects.Text;
+  private dayText!: Phaser.GameObjects.BitmapText;
+  private toastText!: Phaser.GameObjects.BitmapText;
+  private grabHint!: Phaser.GameObjects.BitmapText;
+  private debug!: Phaser.GameObjects.BitmapText;
   private showDebug = false;
 
   // Shelf panel
@@ -115,9 +115,9 @@ export class LevelScene extends Phaser.Scene {
   private shelfOpen = false;
   private shelfSel = 0;
   private shelfSlots: { frame: Phaser.GameObjects.Rectangle; icon: Phaser.GameObjects.Image }[] = [];
-  private shelfName!: Phaser.GameObjects.Text;
-  private shelfFlavor!: Phaser.GameObjects.Text;
-  private shelfTitle!: Phaser.GameObjects.Text;
+  private shelfName!: Phaser.GameObjects.BitmapText;
+  private shelfFlavor!: Phaser.GameObjects.BitmapText;
+  private shelfTitle!: Phaser.GameObjects.BitmapText;
 
   constructor() { super('Level'); }
 
@@ -138,7 +138,7 @@ export class LevelScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, r.width, r.height);
     cam.roundPixels = true;
-    this.sky = this.add.rectangle(0, 0, GAME_W, GAME_H, skyColor(state.dayT)).setOrigin(0).setScrollFactor(0).setDepth(0);
+    this.sky = this.add.image(0, 0, 'sky').setOrigin(0).setScrollFactor(0).setDepth(0).setTint(skyColor(state.dayT));
 
     const w = buildWorld(this, r);
     this.perches = w.perches; this.zones = w.zones; this.animated = w.animated;
@@ -214,23 +214,22 @@ export class LevelScene extends Phaser.Scene {
       hud(this.add.rectangle(GAME_W - 70 + 64 * 0.88, 7, 64 * 0.12, 4, 0x5e5468, 0.8).setOrigin(0), 901);
       this.sun = hud(this.add.circle(GAME_W - 70, 9, 3, 0xfff4d0), 902);
     }
-    this.dayText = hud(this.add.text(GAME_W - 6, this.region.dayTimer ? 14 : 4, '', FONT).setOrigin(1, 0).setAlpha(0.8));
+    this.dayText = hud(txt(this, GAME_W - 6, this.region.dayTimer ? 14 : 4, '').setOrigin(1, 0));
 
-    this.toastText = hud(this.add.text(GAME_W / 2, GAME_H - 30, '', { ...FONT, align: 'center', wordWrap: { width: 260 } })
-      .setOrigin(0.5, 1).setAlpha(0).setShadow(1, 1, '#000', 0), 905);
-    this.grabHint = this.add.text(0, 0, 'E', FONT).setOrigin(0.5, 1).setDepth(60).setVisible(false).setShadow(1, 1, '#000', 0);
-    this.debug = hud(this.add.text(6, 24, '', FONT).setShadow(1, 1, '#000', 0).setVisible(this.showDebug));
+    this.toastText = hud(txt(this, GAME_W / 2, GAME_H - 30, '', { maxWidth: 270, center: true }).setOrigin(0.5, 1).setAlpha(0), 905);
+    this.grabHint = txt(this, 0, 0, 'E').setOrigin(0.5, 1).setDepth(60).setVisible(false);
+    this.debug = hud(txt(this, 6, 24, '').setVisible(this.showDebug));
 
     // Touch buttons
     if (this.sys.game.device.input.touch) {
       const mkBtn = (x: number, y: number, label: string, action: 'grab' | 'shelf' | 'slow' | 'book', r = 11) => {
         const c = hud(this.add.circle(x, y, r, 0xffffff, 0.15).setStrokeStyle(1, 0xffffff, 0.4), 950);
-        hud(this.add.text(x, y, label, FONT).setOrigin(0.5), 951);
+        hud(txt(this, x, y, label).setOrigin(0.5), 951);
         this.controls.bindButton(c, action);
       };
       mkBtn(GAME_W - 18, GAME_H - 20, 'grab', 'grab', 13);
       const sc = hud(this.add.circle(GAME_W - 46, GAME_H - 14, 10, 0xffffff, 0.15).setStrokeStyle(1, 0xffffff, 0.4), 950);
-      const st = hud(this.add.text(GAME_W - 46, GAME_H - 14, 'slow', FONT).setOrigin(0.5), 951);
+      const st = hud(txt(this, GAME_W - 46, GAME_H - 14, 'slow').setOrigin(0.5), 951);
       this.controls.bindButton(sc, 'slow');
       this.slowBtn = [sc, st];
       mkBtn(GAME_W - 16, 34, 'shelf', 'shelf', 10);
@@ -290,21 +289,21 @@ export class LevelScene extends Phaser.Scene {
     const c = this.add.container(0, 0).setScrollFactor(0).setDepth(980).setVisible(false);
     const dim = this.add.rectangle(0, 0, GAME_W, GAME_H, 0x000000, 0.55).setOrigin(0).setInteractive();
     dim.on('pointerdown', (_p: unknown, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); this.closeShelf(); });
-    const panel = this.add.rectangle(GAME_W / 2, GAME_H / 2, 232, 140, 0x2a2826, 0.96).setStrokeStyle(1, 0x8a847c).setInteractive();
+    const panel = this.add.rectangle(GAME_W / 2, GAME_H / 2, 264, 150, 0x2a2826, 0.96).setStrokeStyle(1, 0x8a847c).setInteractive();
     panel.on('pointerdown', (_p: unknown, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => ev.stopPropagation());
-    this.shelfTitle = this.add.text(GAME_W / 2, 26, '', FONT).setOrigin(0.5, 0);
+    this.shelfTitle = txt(this, GAME_W / 2, 22, '').setOrigin(0.5, 0);
     c.add([dim, panel, this.shelfTitle]);
     for (let i = 0; i < ITEMS.length; i++) {
-      const x = GAME_W / 2 - 80 + (i % 5) * 40, y = 56 + Math.floor(i / 5) * 30;
+      const x = GAME_W / 2 - 80 + (i % 5) * 40, y = 50 + Math.floor(i / 5) * 28;
       const frame = this.add.rectangle(x, y, 24, 24, 0x000000, 0.35).setStrokeStyle(1, 0x6a6460).setInteractive();
       frame.on('pointerdown', (_p: unknown, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); this.shelfSel = i; this.refreshShelfPanel(); });
       const icon = this.add.image(x, y, 'px').setScale(2);
       c.add([frame, icon]);
       this.shelfSlots.push({ frame, icon });
     }
-    this.shelfName = this.add.text(GAME_W / 2, 112, '', FONT).setOrigin(0.5, 0);
-    this.shelfFlavor = this.add.text(GAME_W / 2, 124, '', { ...FONT, color: '#c8c4bc', align: 'center', wordWrap: { width: 210 } }).setOrigin(0.5, 0);
-    const hint = this.add.text(GAME_W / 2, GAME_H - 32, 'A/D browse   T close', { ...FONT, color: '#8a847c' }).setOrigin(0.5, 0);
+    this.shelfName = txt(this, GAME_W / 2, 96, '').setOrigin(0.5, 0);
+    this.shelfFlavor = txt(this, GAME_W / 2, 108, '', { color: '#c8c4bc', center: true, maxWidth: 246 }).setOrigin(0.5, 0);
+    const hint = txt(this, GAME_W / 2, GAME_H - 26, 'A/D browse   T close', { color: '#8a847c' }).setOrigin(0.5, 0);
     if (this.sys.game.device.input.touch) hint.setText('tap outside to close');
     c.add([this.shelfName, this.shelfFlavor, hint]);
     c.setScrollFactor(0, 0, true);
@@ -573,11 +572,11 @@ export class LevelScene extends Phaser.Scene {
     // Day timer
     if (r.dayTimer) {
       state.dayT = Math.min(1, state.dayT + wdt / (r.dayLengthSec ?? 240));
-      this.sky.fillColor = skyColor(state.dayT);
+      this.sky.setTint(skyColor(state.dayT));
       if (state.dayT >= 1) this.dusk();
       else if (state.dayT > 0.88 && !this.duskWarned) { this.duskWarned = true; this.toast('The light is going. Head home.'); }
     } else {
-      this.sky.fillColor = skyColor(Math.min(state.dayT, 0.5));
+      this.sky.setTint(skyColor(Math.min(state.dayT, 0.5)));
     }
 
     const cam = this.cameras.main;

@@ -14,11 +14,12 @@ export class Cat implements Hazard {
   private x: number;
   private dir = 1;
   private rest = 0;
-  private sprite: Phaser.GameObjects.Image;
+  private sprite: Phaser.GameObjects.Sprite;
+  private walked = 0;
 
   constructor(scene: Phaser.Scene, private roof: Perch) {
     this.x = roof.x + roof.w / 2;
-    this.sprite = scene.add.image(this.x, roof.y, 'cat').setOrigin(0.5, 1).setDepth(45);
+    this.sprite = scene.add.sprite(this.x, roof.y, 'cat', 0).setOrigin(0.5, 1).setDepth(45);
   }
 
   update(dt: number, crow: { x: number; y: number; perch: Perch | null }) {
@@ -33,6 +34,8 @@ export class Cat implements Hazard {
       speed = 0;
     }
     this.x += this.dir * speed * dt;
+    this.walked += speed * dt;
+    this.sprite.setFrame(speed === 0 ? 2 : Math.floor(this.walked / 4) % 2);
     if (this.x < min) { this.x = min; this.dir = 1; }
     if (this.x > max) { this.x = max; this.dir = -1; }
     // The cat sprite faces left by default.
@@ -56,7 +59,7 @@ export class CarLane implements Hazard {
 
   private spawn(dir: number) {
     const x = dir > 0 ? -30 : this.width + 30;
-    const s = this.scene.add.image(x, this.groundY + 1, 'car').setOrigin(0.5, 1).setDepth(44).setFlipX(dir > 0);
+    const s = this.scene.add.image(x, this.groundY + 7, 'car').setOrigin(0.5, 1).setDepth(44).setFlipX(dir > 0);
     this.cars.push({ s, dir, speed: Phaser.Math.Between(70, 100) });
   }
 
@@ -75,7 +78,7 @@ export class CarLane implements Hazard {
 
   hits(box: Box) {
     for (const c of this.cars) {
-      if (overlap(box, { x: c.s.x - 11, y: this.groundY - 8, w: 22, h: 8 })) return { x: c.s.x };
+      if (overlap(box, { x: c.s.x - 12, y: this.groundY - 7, w: 24, h: 8 })) return { x: c.s.x };
     }
     return null;
   }

@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import type { Perch, PerchKind, Zone } from './crow';
+import { GAME_H, GAME_W } from '../config';
+import { txt } from './text';
 
 export interface RegionObject { type: string; [k: string]: any }
 export interface ItemSpawn { id: string; x: number; up: number }
@@ -24,37 +26,41 @@ export interface BuiltWorld {
   animated: ((dt: number) => void)[];
 }
 
-/** Builds a region's placeholder art and collision from its JSON layout. */
+/** Builds a region's pixel art and collision from its JSON layout. */
 export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
   const out: BuiltWorld = { perches: [], zones: [], catRoofs: [], carLane: false, nest: null, shelfAnchor: null, pillarTop: null, retired: null, animated: [] };
   const G = r.groundY;
   const add = scene.add;
   const perch = (x: number, y: number, w: number, kind: PerchKind) => { const p = { x, y, w, kind }; out.perches.push(p); return p; };
+  const tile = (x: number, y: number, w: number, h: number, key: string, depth: number) =>
+    add.tileSprite(Math.round(x), Math.round(y), Math.round(w), Math.round(h), key).setOrigin(0).setDepth(depth);
+  const img = (x: number, y: number, key: string, depth: number, ox = 0.5, oy = 0.5) =>
+    add.image(Math.round(x), Math.round(y), key).setOrigin(ox, oy).setDepth(depth);
+  const line = (x: number, y: number, w: number, h: number, c: number, depth: number) => add.rectangle(x, y, w, h, c).setOrigin(0).setDepth(depth);
+  const OUT = 0x1c1824;
 
-  drawParallax(scene, r);
+  out.animated.push(...drawParallax(scene, r));
 
   // Ground
-  if (r.ground === 'street') {
-    add.rectangle(r.width / 2, G + 6, r.width, 12, 0x464c5a).setDepth(10);
-    for (let x = 10; x < r.width; x += 28) add.rectangle(x, G + 5, 12, 1, 0xd8c060).setDepth(11);
-    add.rectangle(r.width / 2, G, r.width, 1, 0x7a8294).setDepth(11);
-  } else {
-    add.rectangle(r.width / 2, G + 6, r.width, 12, 0x4e7a3e).setDepth(10);
-    for (let x = 3; x < r.width; x += 7) add.rectangle(x, G - 1, 1, 2 + (x % 3), 0x6a9a4a).setDepth(11);
-  }
+  if (r.ground === 'street') tile(0, G, r.width, r.height - G, 'street', 10);
+  else tile(0, G - 4, r.width, r.height - G + 4, 'grass', 10);
   perch(0, G, r.width, 'ground');
+
+  const branch = (bx: number, y: number, w: number, tipLeft: boolean | null) => {
+    tile(bx, y, w, 4, 'branch', 11);
+    if (tipLeft !== null) img(tipLeft ? bx - 4 : bx + w + 3, y - 2, 'twig', 12).setFlipX(tipLeft);
+  };
 
   const zone = (z: Zone) => {
     out.zones.push(z);
     const n = z.type === 'updraft' ? 10 : 8;
     for (let i = 0; i < n; i++) {
-      const s = z.type === 'updraft'
-        ? add.rectangle(z.x + Math.random() * z.w, z.y + Math.random() * z.h, 3, 3, 0xe6e6e6, 0.45)
-        : add.rectangle(z.x + Math.random() * z.w, z.y + Math.random() * z.h, 10, 1, 0xffffff, 0.45);
-      s.setDepth(40);
+      const s = add.image(z.x + Math.random() * z.w, z.y + Math.random() * z.h, z.type === 'updraft' ? 'smoke' : 'gust').setDepth(40);
+      if (z.type === 'gust' && (z.dir ?? 1) < 0) s.setFlipX(true);
       out.animated.push(dt => {
         if (z.type === 'updraft') {
           s.y -= 40 * dt; s.x += Math.sin(s.y * 0.1) * 0.3;
+          s.setAlpha(Math.min(1, (s.y - z.y) / 40));
           if (s.y < z.y) { s.y = z.y + z.h; s.x = z.x + Math.random() * z.w; }
         } else {
           s.x += (z.dir ?? 1) * 90 * dt;
@@ -68,48 +74,67 @@ export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
   for (const o of r.objects) {
     switch (o.type) {
       case 'tree': {
-        const trunkW = o.big ? 14 : 8;
-        add.rectangle(o.x, G - o.h / 2, trunkW, o.h, 0x5e4230).setDepth(10);
-        add.circle(o.x, G - o.h, o.big ? 40 : 22, 0x4a8a44).setDepth(9);
-        if (o.big) { add.circle(o.x - 34, G - o.h + 30, 28, 0x3e7a3a).setDepth(9); add.circle(o.x + 32, G - o.h + 20, 30, 0x3e7a3a).setDepth(9); }
+        const tw = o.big ? 14 : 8;
+        tile(o.x - tw / 2, G - o.h, tw, o.h, 'bark', 10);
+        line(o.x - tw / 2 - 1, G - o.h, 1, o.h, OUT, 10);
+        line(o.x + tw / 2, G - o.h, 1, o.h, OUT, 10);
         for (const [dx, up, w] of o.branches as [number, number, number][]) {
           const bx = dx < 0 ? o.x - w : o.x;
-          add.rectangle(bx + w / 2, G - up + 1.5, w, 3, 0x7a5a40).setDepth(11);
+          branch(bx, G - up, w, dx < 0);
           perch(bx, G - up, w, 'branch');
+        }
+        if (o.big) {
+          img(o.x - 34, G - o.h + 50, 'leaves-b', 9);
+          img(o.x + 36, G - o.h + 44, 'leaves-a', 9).setFlipX(true);
+          img(o.x - 30, G - o.h + 22, 'leaves-a', 9);
+          img(o.x + 30, G - o.h + 16, 'leaves-a', 9).setFlipX(true);
+          img(o.x + 2, G - o.h - 4, 'leaves-big', 9);
+        } else {
+          img(o.x - 10, G - o.h + 8, 'leaves-b', 9);
+          img(o.x + 4, G - o.h, 'leaves-a', 9).setFlipX(o.x % 2 === 0);
         }
         break;
       }
       case 'poles': {
-        add.rectangle(o.x1, G - o.h / 2, 4, o.h, 0x5a4636).setDepth(10);
-        add.rectangle(o.x2, G - o.h / 2, 4, o.h, 0x5a4636).setDepth(10);
+        for (const px of [o.x1, o.x2]) {
+          tile(px - 2, G - o.h, 4, o.h, 'pole', 10);
+          img(px, G - o.h + 3, 'crossarm', 11, 0.5, 0);
+        }
         for (const up of o.wires as number[]) {
-          add.rectangle((o.x1 + o.x2) / 2, G - up + 0.5, o.x2 - o.x1, 1, 0x2e2a28).setDepth(11);
+          line(o.x1, G - up, o.x2 - o.x1, 1, 0x2a2430, 11);
           perch(o.x1, G - up, o.x2 - o.x1, 'wire');
         }
         break;
       }
       case 'house': {
         const { x, w, h } = o;
-        add.rectangle(x + w / 2, G - h / 2, w, h, o.timber ? 0xd2c4a4 : 0x8a96aa).setDepth(10);
+        tile(x, G - h, w, h, o.timber ? 'wall-plaster' : 'wall-stone', 10);
+        line(x - 1, G - h, 1, h, OUT, 10);
+        line(x + w, G - h, 1, h, OUT, 10);
         if (o.timber) {
-          const g = add.graphics().setDepth(11);
-          g.lineStyle(2, 0x5a3a28);
-          for (let bx = x + 4; bx < x + w; bx += 26) g.lineBetween(bx, G - h, bx, G);
-          g.lineBetween(x, G - h * 0.55, x + w, G - h * 0.55);
+          for (let bx = x; bx <= x + w - 3; bx += 26) tile(bx, G - h, 3, h, 'beam-v', 11);
+          tile(x + w - 3, G - h, 3, h, 'beam-v', 11);
+          tile(x, Math.round(G - h * 0.55), w, 3, 'beam-h', 11);
+          tile(x, G - h + 2, w, 3, 'beam-h', 11);
         }
-        for (let wx = x + 12; wx < x + w - 10; wx += 22)
-          for (let wy = G - h + 14; wy < G - 14; wy += 24)
-            add.rectangle(wx, wy, 8, 10, 0x3c4a64).setDepth(11);
+        const door = o.label === 'tavern' || w >= 100;
+        for (let wx = x + 14; wx < x + w - 10; wx += 22)
+          for (let wy = G - h + 16; wy < G - 18; wy += 26) {
+            if (door && Math.abs(wx - (x + w / 2)) < 12 && wy > G - 34) continue;
+            img(wx, wy, 'window', 12);
+          }
+        if (door) img(x + w / 2, G, 'door', 12, 0.5, 1);
         if (o.label === 'tavern') {
-          add.rectangle(x - 6, G - h * 0.5, 12, 8, 0xa8742c).setDepth(12);
-          add.rectangle(x + w / 2, G - 12, 14, 24, 0x2a2624).setDepth(11); // doorway
+          tile(x - 10, Math.round(G - h * 0.5) - 3, 12, 2, 'beam-h', 12);
+          img(x - 10, Math.round(G - h * 0.5) - 1, 'sign-tavern', 12, 0.5, 0);
         }
-        add.rectangle(x + w / 2, G - h - 3, w + 8, 6, o.timber ? 0xa4483a : 0x485a7c).setDepth(11);
+        tile(x - 4, G - h - 6, w + 8, 8, o.timber ? 'roof-red' : 'roof-slate', 13);
+        line(x - 4, G - h + 2, w + 8, 1, OUT, 13);
         const roof = perch(x - 4, G - h - 6, w + 8, 'roof');
         if (o.cat) out.catRoofs.push(roof);
         if (o.chimney) {
           const cx = x + w - 20;
-          add.rectangle(cx, G - h - 14, 10, 16, 0x8e4a3a).setDepth(11);
+          img(cx, G - h - 22, 'chimney', 12, 0.5, 0);
           perch(cx - 5, G - h - 22, 10, 'roof');
           zone({ x: cx - 12, y: 20, w: 24, h: G - h - 46, type: 'updraft' });
         }
@@ -117,54 +142,52 @@ export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
       }
       case 'lantern': {
         const y = G - o.up;
-        add.rectangle(o.x, y, 2, 10, 0x3a3634).setDepth(11);
-        add.rectangle(o.x + 6, y - 5, 14, 2, 0x3a3634).setDepth(11);
-        add.rectangle(o.x + 12, y, 4, 6, 0xe0a840).setDepth(11);
+        line(o.x, y - 6, 2, 12, 0x3a2a20, 11);
+        tile(o.x, y - 6, 14, 3, 'beam-h', 11);
+        const l = img(o.x + 12, y - 3, 'lantern', 12, 0.5, 0);
+        let t = Math.random() * 6;
+        out.animated.push(dt => { t += dt; l.rotation = Math.sin(t * 1.3) * 0.06; });
         perch(o.x, y - 6, 14, 'branch');
         break;
       }
       case 'pillar': {
         const top = G - o.h;
-        add.rectangle(o.x, G - o.h / 2, 14, o.h, 0xa4b2ca).setDepth(10);
-        for (let y = top + 10; y < G; y += 18) add.rectangle(o.x, y, 14, 1, 0x7e8ca8).setDepth(11);
-        add.rectangle(o.x, top - 2, 24, 4, 0x7e8ca8).setDepth(11);
+        img(o.x, G, 'pillar-base', 10, 0.5, 1);
+        tile(o.x - 7, top + 3, 14, o.h - 9, 'pillar', 10);
+        img(o.x, top - 4, 'pillar-cap', 11, 0.5, 0);
         perch(o.x - 12, top - 4, 24, 'roof');
         out.pillarTop = { x: o.x, y: top - 4 };
-        // The hum: faint rings that ripple out from the cap.
-        const ring = add.circle(o.x, top, 4).setStrokeStyle(1, 0xffffff, 0.5).setFillStyle().setDepth(8);
+        const runes = [0.25, 0.5, 0.75].map(k => img(o.x, top + o.h * k, 'rune', 11).setAlpha(0));
+        // The hum: faint rings ripple out from the cap and the runes glow with them.
+        const ring = add.circle(o.x, top, 4).setStrokeStyle(1, 0xd8e4f8, 0.5).setFillStyle().setDepth(8);
         let t = 0;
         out.animated.push(dt => {
           t = (t + dt) % 3;
           const k = Math.min(1, t / 2);
           ring.setRadius(4 + k * 60).setAlpha((1 - k) * 0.6);
+          runes.forEach((r, i) => r.setAlpha(Math.max(0, Math.sin((t / 3) * Math.PI * 2 - i * 0.6)) * 0.7));
         });
         break;
       }
       case 'perch': {
         const y = G - o.up;
-        if (o.post) add.rectangle(o.x + o.w / 2, y + o.up / 2, 4, o.up, 0x5e4230).setDepth(10);
-        add.rectangle(o.x + o.w / 2, y + 1.5, o.w, 3, 0x7a5a40).setDepth(11);
+        if (o.post) tile(o.x + o.w / 2 - 2, y + 2, 4, o.up - 2, 'post', 10);
+        branch(o.x, y, o.w, o.post ? null : o.x % 2 === 0);
         perch(o.x, y, o.w, o.kind ?? 'branch');
         break;
       }
       case 'nest': {
         const y = G - o.up;
-        const g = add.graphics().setDepth(12);
-        g.fillStyle(0x8a6a44).fillEllipse(o.x + o.w / 2, y + 3, o.w, 10);
-        g.fillStyle(0x4a3a2c).fillEllipse(o.x + o.w / 2, y + 1, o.w - 8, 4);
-        g.lineStyle(1, 0xb08a5a);
-        for (let i = 0; i < 6; i++) g.lineBetween(o.x + 3 + i * 6, y + 6, o.x + 8 + i * 6, y);
+        img(o.x + o.w / 2, y - 3, 'nest', 12, 0.5, 0);
         out.nest = perch(o.x, y, o.w, 'nest');
         // Treasure shelf: a hollow in the trunk under the nest.
-        out.shelfAnchor = { x: o.x + o.w / 2, y: y + 40 };
-        add.rectangle(o.x + o.w / 2, y + 40, 52, 26, 0x2e2824).setDepth(12);
-        add.rectangle(o.x + o.w / 2, y + 41, 50, 1, 0x7a5a40).setDepth(13);
-        add.rectangle(o.x + o.w / 2, y + 52, 50, 1, 0x7a5a40).setDepth(13);
+        out.shelfAnchor = { x: o.x + o.w / 2, y: y + 39 };
+        img(o.x + o.w / 2, y + 40, 'hollow', 12);
         break;
       }
       case 'retiredBranch': {
         const y = G - o.up;
-        add.rectangle(o.x + o.w / 2, y + 1.5, o.w, 3, 0x7a5a40).setDepth(11);
+        branch(o.x, y, o.w, true);
         out.retired = perch(o.x, y, o.w, 'branch');
         break;
       }
@@ -172,9 +195,9 @@ export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
         zone({ x: o.x, y: G - o.up, w: o.w, h: o.h, type: 'gust', dir: o.dir });
         break;
       case 'sign':
-        add.rectangle(o.x, G - o.up / 2, 2, o.up, 0x5e4230).setDepth(10);
-        add.text(o.x, G - o.up - 2, o.text, { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', resolution: 4 })
-          .setOrigin(1, 1).setDepth(11).setAlpha(0.7);
+        tile(o.x - 2, G - o.up, 4, o.up, 'post', 10);
+        img(o.x - 14, G - o.up - 4, 'signboard', 11);
+        txt(scene, o.x - 14, G - o.up - 4, o.text, { color: '#2a1c18' }).setOrigin(0.5).setDepth(12);
         break;
       case 'carLane':
         out.carLane = true;
@@ -184,25 +207,22 @@ export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
   return out;
 }
 
+/** Three scrolling layers behind the world (tile sprites fixed to the camera). */
 function drawParallax(scene: Phaser.Scene, r: Region) {
-  const H = r.height, W = r.width;
-  const far = scene.add.graphics().setScrollFactor(0.2, 0.3).setDepth(1);
-  far.fillStyle(0x9ab0d0);
-  for (let i = 0; i < W / 70; i++) far.fillTriangle(i * 90 - 40, H, i * 90 + 30, H - 140 - (i % 3) * 20, i * 90 + 100, H);
-  const mid = scene.add.graphics().setScrollFactor(0.45, 0.6).setDepth(2);
-  mid.fillStyle(r.ground === 'street' ? 0x8a9ab8 : 0x7aa070);
-  if (r.ground === 'street') {
-    for (let i = 0; i < W / 40; i++) {
-      const x = i * 60, h = 70 + (i * 37 % 40);
-      mid.fillRect(x, H - h, 44, 120);
-      mid.fillTriangle(x - 4, H - h, x + 22, H - h - 16, x + 48, H - h);
-    }
-  } else {
-    for (let i = 0; i < W / 40; i++) mid.fillCircle(i * 70, H - 30, 40 + (i * 17 % 20));
-  }
-  const near = scene.add.graphics().setScrollFactor(0.75, 0.85).setDepth(3);
-  near.fillStyle(r.ground === 'street' ? 0x6e7e98 : 0x5a8a50);
-  for (let i = 0; i < W / 35; i++) near.fillCircle(i * 45, H - 10, 20 + (i * 13 % 12));
+  const cam = scene.cameras.main;
+  const H = r.height;
+  const town = r.ground === 'street';
+  const layers: [string, number, number, number][] = town
+    ? [['bg-far', 0.12, 0.15, -40], ['bg-town', 0.3, 0.35, -6], ['bg-near-town', 0.55, 0.6, 0]]
+    : [['bg-far', 0.12, 0.15, -40], ['bg-hills', 0.3, 0.35, -10], ['bg-near-hills', 0.55, 0.6, 0]];
+  return layers.map(([key, fx, fy, lift], i) => {
+    const th = scene.textures.get(key).getSourceImage().height;
+    const ts = scene.add.tileSprite(0, 0, GAME_W, th, key).setOrigin(0).setScrollFactor(0).setDepth(1 + i);
+    return () => {
+      ts.tilePositionX = Math.round(cam.scrollX * fx);
+      ts.y = Math.round(GAME_H - th + lift + (H - GAME_H - cam.scrollY) * fy);
+    };
+  });
 }
 
 /** Highest perch at or below (x, y) that covers x. */

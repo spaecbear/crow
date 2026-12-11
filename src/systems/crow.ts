@@ -218,7 +218,7 @@ export class Crow {
         this.animTimer += dt;
         frame = [0, 1, 2, 1][Math.floor(this.animTimer / 0.05) % 4];
       } else if (this.gliding || this.inUpdraft) {
-        frame = 1;
+        frame = 4;
       } else {
         frame = this.vy < 0 ? 0 : 2;
       }

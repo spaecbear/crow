@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "art": "node tools/make-art.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"
   },
   "devDependencies": {
+    "pngjs": "^7.0.0",
     "typescript": "~5.9.0",
     "vite": "^6.3.0"
   }

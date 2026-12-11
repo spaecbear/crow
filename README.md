@@ -62,7 +62,7 @@ The ability button is Shift (or the touch button above the thumb, bottom right).
 
 Band order is now Green, Red, Gold, Grey, Violet. Ashspire's resonant objects restore Green.
 
-Greywell (east of Ashspire) is a tall stone quarter with a bell tower, gusts and three cats. Its exit stays shut until Green is fully restored (`requires` and `blocked` on an exit in `regions.json`). Its three resonant objects restore Grey, which unlocks slow time. A roof's landing line is 6px above the house height, so an item on a roof needs `up` of at least `h + 6`.
+Regions run east in color order, each behind the last: Ashspire (Green), Emberwick (Red), Wheatmoor (Gold), Greywell (Grey), Duskmere (Violet). An exit with `requires` stays shut until that band is fully restored, meaning all three of the current region's resonant objects are home in the nest (`blocked` is the message shown). Leaving home flies straight to the frontier, the furthest region you have opened, so a short day is spent there and not in transit. A resonant object you are still carrying at dusk comes home with you; land on the nest to place it. A roof's landing line is 6px above the house height, so an item on a roof needs `up` of at least `h + 6`.
 
 ## The day loop
 

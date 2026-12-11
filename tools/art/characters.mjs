@@ -153,6 +153,18 @@ const ITEM_ART = {
   slate_chip: [['........', '...aaa..', '..abbba.', '.abbcbba', '.abbbba.', '..aaaa..', '........', '........'], { a: '#2a2e3a', b: '#4e5468', c: '#7a8298' }],
   pewter_spoon: [['......aa', '.....abb', '.....abb', '....aaa.', '...a....', '..a.....', '.a......', 'a.......'], { a: '#5a6070', b: '#b0b8c4' }],
   blue_marble: [['........', '..aaaa..', '.abbcca.', '.abdbca.', '.abbdba.', '.abbbba.', '..aaaa..', '........'], { a: '#1c3a7a', b: '#3a6ad0', c: '#c0d8ff', d: '#f0c040' }],
+  ember_glass: [["........", "...aa...", "..abba..", ".abccba.", ".abccba.", "..abba..", "...aa...", "........"], {"a": "#7a1e18", "b": "#d9503f", "c": "#ffb070"}],
+  red_ribbon: [[".aa..aa.", "abba.aba", ".abbaba.", "..abba..", "..abba..", ".ab..ba.", "ab....ba", "a......a"], {"a": "#6a1a18", "b": "#d9503f"}],
+  kiln_brick: [["........", "aaaaaaaa", "abbbbbca", "abbbbbba", "abcbbbba", "abbbbbba", "aaaaaaaa", "........"], {"a": "#5a1e14", "b": "#b84a30", "c": "#e88a60"}],
+  wheat_ear: [["...a....", "..aba...", "..aba...", ".abab...", "..aba...", ".abab...", "...a....", "...a...."], {"a": "#8a6a20", "b": "#e8b84a"}],
+  gold_tooth: [["........", ".aaaaaa.", "abbbbcba", "abbbbbba", ".abbbba.", ".ab..ba.", ".aa..aa.", "........"], {"a": "#7a5a10", "b": "#e8b84a", "c": "#fff0b0"}],
+  honey_jar_lid: [["........", "..aaaa..", ".abbbca.", "abbbbbca", "abbbbbba", "aaaaaaaa", "........", "........"], {"a": "#7a5010", "b": "#d8a030", "c": "#ffe090"}],
+  violet_lens: [["........", "..aaaa..", ".abccba.", "abcccbba", "abbcbbba", ".abbbba.", "..aaaa..", "........"], {"a": "#3a1e5a", "b": "#9a6ad0", "c": "#e0c8ff"}],
+  moth_wing: [["a.......", "aba.....", "abba..a.", "abbbaaba", "abbcbbba", ".abbbba.", "..aaaa..", "........"], {"a": "#3a1e5a", "b": "#8a5ac0", "c": "#e0c8ff"}],
+  dusk_bell: [["...aa...", "..abba..", ".abbbba.", ".abcbba.", "abbbbbba", "aaaaaaaa", "...aa...", "........"], {"a": "#3a1e5a", "b": "#9a6ad0", "c": "#e0c8ff"}],
+  clay_pipe: [["........", "........", "a.......", "abaaaaa.", ".abbbbba", "..aaaaba", ".....aa.", "........"], {"a": "#6a6058", "b": "#d8d0c4"}],
+  acorn_cap: [["........", "..aaaa..", ".abbbba.", "abcbcbba", ".aaaaaa.", "..abba..", "...aa...", "........"], {"a": "#4a3018", "b": "#8a6030", "c": "#b08850"}],
+  tiny_bell: [["...a....", "..aba...", ".abbba..", ".abcba..", "abbbbba.", "aaaaaaa.", "...a....", "........"], {"a": "#6a6a6a", "b": "#b8b8b8", "c": "#f0f0f0"}],
 };
 
 export function items() {

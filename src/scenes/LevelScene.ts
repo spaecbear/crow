@@ -391,6 +391,15 @@ export class LevelScene extends Phaser.Scene {
     if (n) this.toast(n > 1 ? 'Cats, gone.' : 'Off the roof it goes.', 1200);
   }
 
+  private frontier() {
+    let id = 'ashspire';
+    for (;;) {
+      const ex = (REGIONS as Region[]).find(x => x.id === id)?.exits.right;
+      if (!ex || (ex.requires && !bandFull(ex.requires as BandId))) return id;
+      id = ex.to;
+    }
+  }
+
   private target() { return this.region.pointsToReveal ?? 0; }
 
   /** Enough points reveal the region's next hidden resonant object. */
@@ -649,6 +658,8 @@ export class LevelScene extends Phaser.Scene {
     }
     if (this.crow.x > r.width) {
       const ex = r.exits.right;
+      // Leaving home flies straight to the frontier: the furthest region you have opened.
+      if (ex && r.id === 'home') return this.go(this.frontier(), 'left');
       if (ex && (!ex.requires || bandFull(ex.requires as BandId))) return this.go(ex.to, ex.spawn);
       if (ex?.blocked && !this.blockedShown) { this.blockedShown = true; this.toast(ex.blocked); this.time.delayedCall(4000, () => (this.blockedShown = false)); }
       this.crow.x = r.width; this.crow.vx = Math.min(0, this.crow.vx);

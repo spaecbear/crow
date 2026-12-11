@@ -16,7 +16,7 @@
       {"type": "perch", "x": 360, "up": 60, "w": 30, "kind": "branch", "post": true},
       {"type": "perch", "x": 470, "up": 40, "w": 24, "kind": "branch", "post": true},
       {"type": "perch", "x": 590, "up": 48, "w": 30, "kind": "branch", "post": true},
-      {"type": "sign", "x": 610, "up": 20, "text": "Ashspire >"}
+      {"type": "sign", "x": 610, "up": 20, "text": "Out >"}
     ],
     "items": [
 
@@ -31,7 +31,7 @@
     "dayTimer": true,
     "pointsToReveal": 8,
     "ground": "street",
-    "exits": {"left": {"to": "home", "spawn": "right"}, "right": {"to": "greywell", "spawn": "left", "requires": "green", "blocked": "A cold grey wind turns you back.\nBring the green home first."}},
+    "exits": {"left": {"to": "home", "spawn": "right"}, "right": {"to": "emberwick", "spawn": "left", "requires": "green", "blocked": "The way east is still grey.\nBring the green home first."}},
     "spawns": {"default": [40, 228], "left": [40, 228], "right": [1880, 170]},
     "objects": [
       {"type": "tree", "x": 40, "h": 160, "branches": [[-30, 50, 30], [0, 92, 40], [-34, 120, 34]]},
@@ -52,7 +52,7 @@
       {"type": "house", "x": 1650, "w": 90, "h": 180, "chimney": true},
       {"type": "perch", "x": 1676, "up": 304, "w": 34, "kind": "branch"},
       {"type": "tree", "x": 1830, "h": 170, "branches": [[-30, 70, 30], [0, 110, 40], [-34, 146, 34]]},
-      {"type": "sign", "x": 1890, "up": 20, "text": "Greywell >"}
+      {"type": "sign", "x": 1890, "up": 20, "text": "Emberwick >"}
     ],
     "items": [
       {"id": "worn_river_stone", "x": 962, "up": 256},
@@ -68,6 +68,95 @@
     ]
   },
   {
+    "id": "emberwick",
+    "name": "Emberwick",
+    "width": 2080,
+    "height": 360,
+    "groundY": 348,
+    "dayTimer": true,
+    "pointsToReveal": 9,
+    "ground": "street",
+    "exits": {"left": {"to": "ashspire", "spawn": "right"}, "right": {"to": "wheatmoor", "spawn": "left", "requires": "red", "blocked": "The way east is still grey.\nBring the red home first."}},
+    "spawns": {"default": [40, 200], "left": [40, 200], "right": [2040, 170]},
+    "objects": [
+      {"type": "tree", "x": 40, "h": 170, "branches": [[-30, 60, 30], [0, 100, 40], [-34, 140, 34]]},
+      {"type": "carLane"},
+      {"type": "house", "x": 130, "w": 110, "h": 120, "timber": true, "chimney": true, "cat": true, "dormers": [30]},
+      {"type": "house", "x": 260, "w": 80, "h": 170, "chimney": true},
+      {"type": "lantern", "x": 370, "up": 140},
+      {"type": "lantern", "x": 410, "up": 160},
+      {"type": "lantern", "x": 450, "up": 140},
+      {"type": "house", "x": 490, "w": 140, "h": 100, "timber": true, "label": "tavern", "balcony": {"dx": 20, "up": 60, "w": 36}},
+      {"type": "house", "x": 650, "w": 60, "h": 240, "chimney": true},
+      {"type": "poles", "x1": 740, "x2": 940, "h": 130, "wires": [122, 96]},
+      {"type": "house", "x": 960, "w": 120, "h": 140, "timber": true, "chimney": true, "cat": true},
+      {"type": "gust", "x": 1090, "up": 220, "w": 180, "h": 80, "dir": -1},
+      {"type": "pillar", "x": 1150, "h": 230},
+      {"type": "house", "x": 1220, "w": 100, "h": 110, "timber": true, "dormers": [20, 70]},
+      {"type": "lantern", "x": 1350, "up": 180},
+      {"type": "lantern", "x": 1390, "up": 200},
+      {"type": "house", "x": 1430, "w": 130, "h": 160, "timber": true, "chimney": true, "cat": true, "balcony": {"dx": 80, "up": 80, "w": 36}},
+      {"type": "poles", "x1": 1580, "x2": 1760, "h": 110, "wires": [102, 82]},
+      {"type": "house", "x": 1790, "w": 90, "h": 200, "chimney": true},
+      {"type": "tree", "x": 1960, "h": 150, "branches": [[-30, 60, 30], [0, 100, 40]]},
+      {"type": "sign", "x": 2050, "up": 20, "text": "Wheatmoor >"}
+    ],
+    "items": [
+      {"id": "ember_glass", "x": 680, "up": 246},
+      {"id": "kiln_brick", "x": 1160, "up": 238},
+      {"id": "red_ribbon", "x": 1820, "up": 206},
+      {"id": "clay_pipe", "x": 300, "up": 176},
+      {"id": "bottle_cap", "x": 420, "up": 2},
+      {"id": "tiny_bell", "x": 1000, "up": 146},
+      {"id": "copper_coin", "x": 840, "up": 122},
+      {"id": "lost_button", "x": 1260, "up": 116},
+      {"id": "foil_scrap", "x": 1680, "up": 102}
+    ]
+  },
+  {
+    "id": "wheatmoor",
+    "name": "Wheatmoor",
+    "width": 2240,
+    "height": 360,
+    "groundY": 348,
+    "dayTimer": true,
+    "pointsToReveal": 10,
+    "ground": "grass",
+    "exits": {"left": {"to": "emberwick", "spawn": "right"}, "right": {"to": "greywell", "spawn": "left", "requires": "gold", "blocked": "The way east is still grey.\nBring the gold home first."}},
+    "spawns": {"default": [40, 200], "left": [40, 200], "right": [2200, 170]},
+    "objects": [
+      {"type": "tree", "x": 60, "h": 200, "branches": [[-30, 70, 30], [0, 120, 40], [-34, 170, 34]]},
+      {"type": "poles", "x1": 140, "x2": 420, "h": 120, "wires": [112, 90]},
+      {"type": "house", "x": 440, "w": 120, "h": 90, "timber": true, "cat": true, "dormers": [40]},
+      {"type": "perch", "x": 600, "up": 60, "w": 26, "kind": "branch", "post": true},
+      {"type": "gust", "x": 620, "up": 140, "w": 220, "h": 80, "dir": 1},
+      {"type": "tree", "x": 760, "h": 230, "branches": [[-34, 80, 34], [0, 130, 44], [-40, 180, 40], [0, 220, 30]]},
+      {"type": "perch", "x": 880, "up": 90, "w": 26, "kind": "branch", "post": true},
+      {"type": "poles", "x1": 940, "x2": 1180, "h": 140, "wires": [132, 104]},
+      {"type": "house", "x": 1200, "w": 140, "h": 110, "timber": true, "chimney": true, "cat": true, "balcony": {"dx": 90, "up": 60, "w": 36}},
+      {"type": "tree", "x": 1420, "h": 180, "branches": [[-30, 60, 30], [0, 110, 40], [-34, 160, 34]]},
+      {"type": "gust", "x": 1460, "up": 220, "w": 200, "h": 80, "dir": -1},
+      {"type": "perch", "x": 1560, "up": 120, "w": 26, "kind": "branch", "post": true},
+      {"type": "pillar", "x": 1680, "h": 270},
+      {"type": "house", "x": 1760, "w": 110, "h": 130, "timber": true, "chimney": true},
+      {"type": "tree", "x": 1960, "h": 240, "branches": [[-34, 80, 34], [0, 140, 44], [-40, 200, 40]]},
+      {"type": "perch", "x": 2080, "up": 70, "w": 26, "kind": "branch", "post": true},
+      {"type": "sign", "x": 2210, "up": 20, "text": "Greywell >"}
+    ],
+    "items": [
+      {"id": "wheat_ear", "x": 775, "up": 222},
+      {"id": "honey_jar_lid", "x": 1690, "up": 278},
+      {"id": "gold_tooth", "x": 1935, "up": 202},
+      {"id": "acorn_cap", "x": 75, "up": 126},
+      {"id": "glass_bead", "x": 300, "up": 112},
+      {"id": "small_key", "x": 613, "up": 62},
+      {"id": "tiny_bell", "x": 1260, "up": 116},
+      {"id": "lost_button", "x": 1573, "up": 122},
+      {"id": "tin_ring", "x": 1800, "up": 136},
+      {"id": "foil_scrap", "x": 2093, "up": 72}
+    ]
+  },
+  {
     "id": "greywell",
     "name": "Greywell",
     "width": 2240,
@@ -76,8 +165,8 @@
     "dayTimer": true,
     "pointsToReveal": 10,
     "ground": "street",
-    "exits": {"left": {"to": "ashspire", "spawn": "right"}},
-    "spawns": {"default": [40, 200], "left": [40, 200]},
+    "exits": {"left": {"to": "wheatmoor", "spawn": "right"}, "right": {"to": "duskmere", "spawn": "left", "requires": "grey", "blocked": "The way east is still grey.\nBring the grey home first."}},
+    "spawns": {"default": [40, 200], "left": [40, 200], "right": [2200, 170]},
     "objects": [
       {"type": "tree", "x": 40, "h": 180, "branches": [[-30, 60, 30], [0, 100, 40], [-34, 140, 34]]},
       {"type": "house", "x": 130, "w": 90, "h": 150, "chimney": true},
@@ -99,7 +188,8 @@
       {"type": "house", "x": 1830, "w": 120, "h": 140, "balcony": {"dx": 70, "up": 60, "w": 36}},
       {"type": "house", "x": 1980, "w": 80, "h": 240, "chimney": true},
       {"type": "perch", "x": 2110, "up": 200, "w": 34, "kind": "branch", "post": true},
-      {"type": "tree", "x": 2190, "h": 160, "branches": [[-30, 60, 30], [0, 100, 40]]}
+      {"type": "tree", "x": 2190, "h": 160, "branches": [[-30, 60, 30], [0, 100, 40]]},
+      {"type": "sign", "x": 2210, "up": 20, "text": "Duskmere >"}
     ],
     "items": [
       {"id": "watch_hand", "x": 910, "up": 296},
@@ -112,6 +202,51 @@
       {"id": "bottle_cap", "x": 1700, "up": 2},
       {"id": "glass_bead", "x": 1915, "up": 62},
       {"id": "foil_scrap", "x": 2127, "up": 202}
+    ]
+  },
+  {
+    "id": "duskmere",
+    "name": "Duskmere",
+    "width": 2240,
+    "height": 360,
+    "groundY": 348,
+    "dayTimer": true,
+    "pointsToReveal": 11,
+    "ground": "grass",
+    "exits": {"left": {"to": "greywell", "spawn": "right"}},
+    "spawns": {"default": [40, 200], "left": [40, 200], "right": [2200, 170]},
+    "objects": [
+      {"type": "tree", "x": 50, "h": 200, "branches": [[-30, 70, 30], [0, 120, 40], [-34, 170, 34]]},
+      {"type": "pillar", "x": 180, "h": 180},
+      {"type": "pillar", "x": 300, "h": 240},
+      {"type": "gust", "x": 340, "up": 260, "w": 200, "h": 70, "dir": 1},
+      {"type": "lantern", "x": 420, "up": 150},
+      {"type": "lantern", "x": 480, "up": 190},
+      {"type": "house", "x": 560, "w": 90, "h": 150, "cat": true, "dormers": [30]},
+      {"type": "tree", "x": 760, "h": 260, "branches": [[-34, 90, 34], [0, 150, 44], [-40, 210, 40], [0, 250, 30]]},
+      {"type": "pillar", "x": 900, "h": 290},
+      {"type": "gust", "x": 940, "up": 200, "w": 240, "h": 90, "dir": -1},
+      {"type": "perch", "x": 1060, "up": 110, "w": 26, "kind": "branch", "post": true},
+      {"type": "house", "x": 1180, "w": 120, "h": 180, "chimney": true, "cat": true, "balcony": {"dx": 60, "up": 90, "w": 36}},
+      {"type": "lantern", "x": 1360, "up": 200},
+      {"type": "pillar", "x": 1440, "h": 200},
+      {"type": "tree", "x": 1560, "h": 220, "branches": [[-30, 70, 30], [0, 130, 40], [-34, 190, 34]]},
+      {"type": "poles", "x1": 1640, "x2": 1860, "h": 150, "wires": [142, 118]},
+      {"type": "house", "x": 1890, "w": 100, "h": 200, "chimney": true, "cat": true},
+      {"type": "pillar", "x": 2080, "h": 300},
+      {"type": "tree", "x": 2190, "h": 170, "branches": [[-30, 60, 30], [0, 110, 40]]}
+    ],
+    "items": [
+      {"id": "violet_lens", "x": 905, "up": 298},
+      {"id": "moth_wing", "x": 775, "up": 256},
+      {"id": "dusk_bell", "x": 2085, "up": 308},
+      {"id": "tiny_bell", "x": 305, "up": 248},
+      {"id": "acorn_cap", "x": 1073, "up": 112},
+      {"id": "clay_pipe", "x": 1220, "up": 186},
+      {"id": "tin_ring", "x": 1445, "up": 208},
+      {"id": "glass_bead", "x": 1750, "up": 142},
+      {"id": "chalk_stub", "x": 1930, "up": 206},
+      {"id": "blue_marble", "x": 1580, "up": 136}
     ]
   },
   {

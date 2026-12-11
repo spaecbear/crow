@@ -247,7 +247,15 @@ export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
       }
       case 'lantern': {
         const y = G - o.up;
-        line(o.x, y - 6, 2, 12, 0x3a2a20, 11);
+        // An iron lamp post from the street up to the arm, with a base and a cap.
+        line(o.x - 1, y - 8, 4, G - y + 8, 0x1c1824, 11);
+        line(o.x, y - 8, 2, G - y + 8, 0x3a3a46, 11);
+        line(o.x, y - 8, 1, G - y + 8, 0x5a5a6a, 11);
+        line(o.x - 3, G - 6, 8, 6, 0x1c1824, 11);
+        line(o.x - 2, G - 5, 6, 5, 0x3a3a46, 11);
+        line(o.x - 2, y - 10, 6, 3, 0x1c1824, 11);
+        // A curl of bracing under the arm.
+        line(o.x + 2, y - 2, 1, 1, 0x1c1824, 11); line(o.x + 3, y - 3, 1, 1, 0x1c1824, 11); line(o.x + 4, y - 4, 1, 1, 0x1c1824, 11);
         tile(o.x, y - 6, 14, 3, 'beam-h', 11);
         const l = img(o.x + 12, y - 3, 'lantern', 12, 0.5, 0);
         let t = Math.random() * 6;

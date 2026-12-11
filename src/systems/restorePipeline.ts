@@ -35,8 +35,8 @@ void main() {
   float h = rgb2hsv(col.rgb).x;
   float w = uGrey * band(h, 0.60, 0.13)
           + uGreen * band(h, 0.33, 0.12)
-          + uRed * band(h, 0.01, 0.06)
-          + uGold * band(h, 0.12, 0.06)
+          + uRed * band(h, 0.02, 0.08)
+          + uGold * band(h, 0.12, 0.08)
           + uViolet * band(h, 0.80, 0.09);
   vec3 c = mix(vec3(l), col.rgb, clamp(w, 0.0, 1.0));
 
@@ -64,11 +64,11 @@ export class RestorePipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipel
   }
 
   onPreRender() {
-    this.set1f('uGrey', this.levels.grey);
-    this.set1f('uGreen', this.levels.green);
-    this.set1f('uRed', this.levels.red);
-    this.set1f('uGold', this.levels.gold);
-    this.set1f('uViolet', this.levels.violet);
+    this.set1f('uGrey', Math.sqrt(this.levels.grey));
+    this.set1f('uGreen', Math.sqrt(this.levels.green));
+    this.set1f('uRed', Math.sqrt(this.levels.red));
+    this.set1f('uGold', Math.sqrt(this.levels.gold));
+    this.set1f('uViolet', Math.sqrt(this.levels.violet));
     this.set1f('uSilver', this.silver);
     this.set1f('uSlow', this.slow);
     this.set1f('uTime', this.game.loop.time / 1000);

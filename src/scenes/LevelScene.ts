@@ -419,6 +419,13 @@ export class LevelScene extends Phaser.Scene {
     const c = this.crow, from = { x: c.x, y: c.y };
     const dir = this.controls.steer !== 0 ? Math.sign(this.controls.steer) : c.facing;
     const to = Phaser.Math.Clamp(c.x + dir * SHADOW_STEP.distance, 2, this.region.width - 2);
+    // Anything the shadow passes through comes along (same rules as a normal grab).
+    const lo = Math.min(from.x, to), hi = Math.max(from.x, to);
+    for (const p of [...this.pickups]) {
+      if (p.wait > 0 || p.x < lo - 4 || p.x > hi + 4 || Math.abs((p.y - 4) - (from.y - 4)) > 12) continue;
+      if (carries(p.id) && state.carried) continue;
+      this.grab(p);
+    }
     c.shadowTo(to);
     for (const p of [from, { x: c.x, y: c.y }]) {
       for (let i = 0; i < 5; i++) {

@@ -82,7 +82,7 @@ The ability button is Shift (or the touch button above the thumb, bottom right).
 - Grey band (restored later in the game): the button slows time for every crow. Grey-flecked holds it longer.
 - Albino: a 3% chance per egg from the very first clutch (no colour needed), and its own speed-up works from day one. Its slow time speeds the crow up instead, so the day burns 3x as fast while it lasts (`ALBINO_DAY_BURN`).
 
-- Ebony: the button does a shadow step, vanishing and reappearing 56px ahead (in the steering direction, mid-air too), with a moment untouchable (`SHADOW_STEP`). Ebony has no color: one secret object is hidden in each area (ink drop, jet bead, soot quill, night key, black pearl, rarity `secret`). They never glint and need no points. Carry each home; with all five in the nest, every clutch holds one Ebony egg.
+- Ebony: the button does a shadow step, vanishing and reappearing 56px ahead (in the steering direction, mid-air too), with a moment untouchable (`SHADOW_STEP`). Any find it passes through on the way is picked up (resonant, secret and spectrum objects only if the beak is empty). Ebony has no color: one secret object is hidden in each area (ink drop, jet bead, soot quill, night key, black pearl, rarity `secret`). They never glint and need no points. Carry each home; with all five in the nest, every clutch holds one Ebony egg.
 
 Band order is now Green, Red, Gold, Grey, Violet. Resonant objects per area grow as you go: Ashspire 1, Emberwick 2, Wheatmoor 3, Greywell 4, Duskmere 5 (`steps` in `bands.json`). Point targets climb too: 6, 8, 9, 10, 11. Ashspire's resonant objects restore Green.
 

@@ -1,0 +1,7 @@
+[
+  { "id": "grey", "name": "Grey", "ability": "slowTime", "steps": 3, "worldEffect": "Silver highlights, stone and sky", "color": "#c8ccd4" },
+  { "id": "green", "name": "Green", "ability": "shield", "steps": 3, "worldEffect": "Leaves, moss, fields", "color": "#5fb35a" },
+  { "id": "red", "name": "Red", "ability": "spark", "steps": 3, "worldEffect": "Rooftops, lantern glow", "color": "#d9503f" },
+  { "id": "gold", "name": "Gold", "ability": "warmth", "steps": 3, "worldEffect": "Wheat, sunlight, faces", "color": "#e8b84a" },
+  { "id": "violet", "name": "Violet", "ability": "echoSight", "steps": 3, "worldEffect": "Shadows, dusk", "color": "#9a6ad0" }
+]

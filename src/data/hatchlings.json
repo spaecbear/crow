@@ -1,0 +1,10 @@
+[
+  { "tier": 1, "id": "common", "name": "Common", "requires": [], "ability": "Flap, glide", "look": "Plain black" },
+  { "tier": 2, "id": "greyflecked", "name": "Grey-flecked", "requires": ["grey"], "ability": "Longer slow-time window", "look": "Silver feather tips" },
+  { "tier": 3, "id": "greeneyed", "name": "Green-eyed", "requires": ["green"], "ability": "Shield one hit per run", "look": "Emerald eyes, sturdy build" },
+  { "tier": 4, "id": "redeyed", "name": "Red-eyed", "requires": ["red"], "ability": "Spark, dark vision", "look": "Ember eyes, dive sparks" },
+  { "tier": 5, "id": "goldensheen", "name": "Golden-sheen", "requires": ["gold"], "ability": "Faster revival, heals helpers", "look": "Gold shimmer in sunlight" },
+  { "tier": 6, "id": "albino", "name": "Albino", "requires": ["grey"], "rare": true, "ability": "Strongest slow time, but each use ages it", "look": "White feathers, pale eyes" },
+  { "tier": 7, "id": "violettouched", "name": "Violet-touched", "requires": ["violet"], "ability": "Sees hidden echoes and paths", "look": "Violet sheen at dusk" },
+  { "tier": 8, "id": "resonant", "name": "Resonant", "requires": ["grey", "green", "red", "gold", "violet"], "ability": "Every ability; triggers the ending", "look": "Rainbow wings that cycle through bands in flight" }
+]

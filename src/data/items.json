@@ -1,0 +1,12 @@
+[
+  { "id": "worn_river_stone", "name": "Worn river stone", "rarity": "resonant", "band": "grey", "flavor": "Caught so many times it has no edges left." },
+  { "id": "grey_feather", "name": "Grey feather", "rarity": "resonant", "band": "grey", "flavor": "Not yours. Not any bird's you know." },
+  { "id": "pewter_mug_lid", "name": "Pewter mug lid", "rarity": "resonant", "band": "grey", "flavor": "Dented where a big hand closed it, gently." },
+  { "id": "bottle_cap", "name": "Bottle cap", "rarity": "common", "flavor": "Bent from a long night." },
+  { "id": "lost_button", "name": "Lost button", "rarity": "common", "flavor": "Someone is missing this." },
+  { "id": "copper_coin", "name": "Copper coin", "rarity": "uncommon", "flavor": "Worn smooth by a lot of pockets." },
+  { "id": "small_key", "name": "Small key", "rarity": "uncommon", "flavor": "Opens something small." },
+  { "id": "glass_bead", "name": "Glass bead", "rarity": "common", "flavor": "Catches the light, a little." },
+  { "id": "tin_ring", "name": "Tin ring", "rarity": "rare", "flavor": "Too small for anyone now." },
+  { "id": "foil_scrap", "name": "Foil scrap", "rarity": "common", "flavor": "Good for lining a nest." }
+]

@@ -1,0 +1,201 @@
+import Phaser from 'phaser';
+import { FLIGHT, ZONES } from '../config';
+import { Controls } from './input';
+
+export type PerchKind = 'branch' | 'wire' | 'roof' | 'ground';
+export interface Perch { x: number; y: number; w: number; kind: PerchKind }
+export interface Zone { x: number; y: number; w: number; h: number; type: 'updraft' | 'gust'; dir?: number }
+
+export interface CrowLook { body: number; eyes: number; tips: number | null; sheen: number | null }
+
+// The crow's position is its feet (bottom-center of the sprite).
+export class Crow {
+  x: number; y: number;
+  vx = 0; vy = 0;
+  facing = 1;
+  stamina = FLIGHT.staminaMax;
+  perch: Perch | null = null;
+  gliding = false;
+  inUpdraft = false;
+  private coyote = 0;
+  private flapCd = 0;
+  private flapAnim = 0;
+  private lastPerch: Perch | null = null;
+  private ignorePerch: Perch | null = null;
+  private ignoreTimer = 0;
+
+  readonly view: Phaser.GameObjects.Container;
+  private layers: Phaser.GameObjects.Sprite[];
+
+  constructor(scene: Phaser.Scene, x: number, y: number, look: CrowLook) {
+    this.x = x; this.y = y;
+    const mk = (key: string) => scene.add.sprite(0, -8, key, 3);
+    const body = mk('crow-body').setTint(look.body);
+    const eyes = mk('crow-eyes').setTint(look.eyes);
+    const tips = mk('crow-tips').setTint(look.tips ?? 0).setVisible(look.tips !== null);
+    const sheen = mk('crow-sheen').setTint(look.sheen ?? 0).setVisible(look.sheen !== null);
+    this.layers = [body, eyes, tips, sheen];
+    this.view = scene.add.container(x, y, this.layers).setDepth(50);
+  }
+
+  update(dt: number, c: Controls, perches: Perch[], zones: Zone[]) {
+    this.flapCd = Math.max(0, this.flapCd - dt);
+    this.coyote = Math.max(0, this.coyote - dt);
+    this.ignoreTimer = Math.max(0, this.ignoreTimer - dt);
+    if (this.ignoreTimer === 0) this.ignorePerch = null;
+    if (c.steer !== 0) this.facing = Math.sign(c.steer);
+
+    if (this.perch) this.updatePerched(dt, c);
+    else this.updateAir(dt, c, perches, zones);
+
+    this.view.setPosition(Math.round(this.x), Math.round(this.y));
+    this.animate(dt);
+  }
+
+  private updatePerched(dt: number, c: Controls) {
+    const p = this.perch!;
+    this.stamina = Math.min(FLIGHT.staminaMax, this.stamina + FLIGHT.staminaRefillPerch * dt);
+    this.vy = 0;
+    this.vx = c.steer * FLIGHT.perchWalkSpeed;
+    this.x += this.vx * dt;
+    this.y = p.y;
+
+    if (c.flapPressed) {
+      this.takeoff(FLIGHT.takeoffImpulse);
+      return;
+    }
+    // Walked off the end: start falling with coyote time.
+    if (this.x < p.x - 2 || this.x > p.x + p.w + 2) {
+      this.leavePerch();
+      this.coyote = FLIGHT.coyoteTime;
+    }
+  }
+
+  private takeoff(impulse: number) {
+    this.leavePerch();
+    this.vy = -impulse;
+    this.vx += this.facing * FLIGHT.flapForwardBoost;
+    this.flapCd = FLIGHT.flapCooldown;
+    this.flapAnim = 0.25;
+  }
+
+  private leavePerch() {
+    this.lastPerch = this.perch;
+    this.ignorePerch = this.perch;
+    this.ignoreTimer = 0.15;
+    this.perch = null;
+  }
+
+  private updateAir(dt: number, c: Controls, perches: Perch[], zones: Zone[]) {
+    // Flap
+    if (c.flapPressed && this.flapCd === 0) {
+      if (this.coyote > 0) {
+        this.coyote = 0;
+        this.vy = -FLIGHT.takeoffImpulse;
+        this.flapCd = FLIGHT.flapCooldown;
+        this.flapAnim = 0.25;
+      } else if (this.stamina >= FLIGHT.flapStaminaCost) {
+        this.stamina -= FLIGHT.flapStaminaCost;
+        this.vy = Math.min(this.vy, 0) - FLIGHT.flapImpulse * (this.vy > 0 ? 1 : 0.6);
+        this.vy = Math.max(this.vy, -FLIGHT.flapImpulse * 1.15);
+        this.vx += this.facing * FLIGHT.flapForwardBoost;
+        this.flapCd = FLIGHT.flapCooldown;
+        this.flapAnim = 0.25;
+      }
+    }
+
+    // Glide: holding flap while descending.
+    this.gliding = c.flapHeld && this.vy >= 0 && this.flapAnim <= 0.1;
+
+    // Vertical
+    if (this.gliding) {
+      if (this.vy > FLIGHT.glideFallSpeed) this.vy = Math.max(FLIGHT.glideFallSpeed, this.vy - FLIGHT.glideGravity * 2 * dt);
+      else this.vy = Math.min(FLIGHT.glideFallSpeed, this.vy + FLIGHT.glideGravity * dt);
+    } else {
+      this.vy = Math.min(FLIGHT.maxFallSpeed, this.vy + FLIGHT.gravity * dt);
+    }
+
+    // Horizontal
+    if (c.steer !== 0) {
+      this.vx += c.steer * FLIGHT.airAccel * dt;
+    } else if (this.gliding) {
+      const target = this.facing * FLIGHT.glideDrift;
+      this.vx = approach(this.vx, target, FLIGHT.glideDriftAccel * dt);
+    } else {
+      this.vx = approach(this.vx, 0, FLIGHT.airDrag * dt);
+    }
+    this.vx = Phaser.Math.Clamp(this.vx, -FLIGHT.airMaxSpeed, FLIGHT.airMaxSpeed);
+
+    // Zones
+    this.inUpdraft = false;
+    for (const z of zones) {
+      if (this.x < z.x || this.x > z.x + z.w || this.y - 6 < z.y || this.y - 6 > z.y + z.h) continue;
+      if (z.type === 'updraft') {
+        this.inUpdraft = true;
+        this.vy = Math.max(-ZONES.updraftMaxRise, this.vy - ZONES.updraftAccel * dt);
+      } else {
+        this.vx += (z.dir ?? 1) * ZONES.gustAccel * dt;
+      }
+    }
+
+    const prevY = this.y;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    // Landing: release flap over a perch (ground always catches you).
+    if (this.vy >= 0) {
+      for (const p of perches) {
+        if (p === this.ignorePerch) continue;
+        if (c.flapHeld && p.kind !== 'ground') continue;
+        if (this.x < p.x - FLIGHT.perchSnapSide || this.x > p.x + p.w + FLIGHT.perchSnapSide) continue;
+        const crossed = prevY <= p.y + 1 && this.y >= p.y;
+        const near = this.y <= p.y && this.y >= p.y - FLIGHT.perchSnapAbove && this.vy < FLIGHT.glideFallSpeed * 2.5 && !c.flapHeld;
+        if (crossed || near) {
+          this.land(p);
+          break;
+        }
+      }
+    }
+    this.flapAnim = Math.max(0, this.flapAnim - dt);
+  }
+
+  private land(p: Perch) {
+    this.perch = p;
+    this.y = p.y;
+    this.x = Phaser.Math.Clamp(this.x, p.x, p.x + p.w);
+    this.vy = 0;
+    this.vx = 0;
+    this.gliding = false;
+  }
+
+  /** Cozy hit: knock the crow down a level. Used by hazards in later steps. */
+  bump() {
+    this.perch = null;
+    this.vy = 60;
+    this.vx = -this.facing * 60;
+  }
+
+  private animTimer = 0;
+  private animate(dt: number) {
+    let frame = 3;
+    if (!this.perch) {
+      if (this.flapAnim > 0) {
+        this.animTimer += dt;
+        frame = [0, 1, 2, 1][Math.floor(this.animTimer / 0.05) % 4];
+      } else if (this.gliding || this.inUpdraft) {
+        frame = 1;
+      } else {
+        frame = this.vy < 0 ? 0 : 2;
+      }
+    } else {
+      this.animTimer = 0;
+    }
+    for (const l of this.layers) { l.setFrame(frame); l.setFlipX(this.facing < 0); }
+  }
+
+  get lastPerchRef() { return this.lastPerch; }
+}
+
+function approach(v: number, target: number, step: number) {
+  return v < target ? Math.min(target, v + step) : Math.max(target, v - step);
+}

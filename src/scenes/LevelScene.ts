@@ -3,7 +3,7 @@ import { ALBINO_DAY_BURN, BLAST, SHADOW_STEP, SCORE, CAMERA, FLIGHT, GAME_H, GAM
 import itemsData from '../data/items.json';
 import regionsData from '../data/regions.json';
 import { Crow, Perch, Zone } from '../systems/crow';
-import { Cat, CarLane, Hazard } from '../systems/hazards';
+import { Cat, CarLane, Farmer, Hazard, Owl, Slate, Sparks } from '../systems/hazards';
 import { Controls } from '../systems/input';
 import { BANDS, BandId, bandFull, bandLevel, bandSteps, SEASONS, state } from '../systems/state';
 import { bestFind, hatchling, lookFor, makeClutch, CrowData, SECRET_ITEMS, secretsFound } from '../systems/lineage';
@@ -161,6 +161,12 @@ export class LevelScene extends Phaser.Scene {
     this.drawRetired();
     for (const roof of w.catRoofs) this.hazards.push(new Cat(this, roof));
     if (w.carLane) this.hazards.push(new CarLane(this, r.width, r.groundY));
+    for (const h of r.hazards ?? []) {
+      if (h.type === 'farmer') this.hazards.push(new Farmer(this, h.x1, h.x2, r.groundY));
+      else if (h.type === 'sparks') this.hazards.push(new Sparks(this, h.x, r.groundY - h.up, h.every));
+      else if (h.type === 'slate') this.hazards.push(new Slate(this, h.x, r.groundY - h.up, r.groundY));
+      else if (h.type === 'owl') this.hazards.push(new Owl(this, h.x, r.groundY - h.up));
+    }
 
     // Items not yet on the shelf (or in the beak) wait at their spawn points.
     for (const s of r.items) {

@@ -288,3 +288,35 @@ export function fx() {
   w.grid(0, 0, ['....aabbbcc...', 'aabbbccccccbba', '......aabb....'], { a: '#ffffff30', b: '#ffffff70', c: '#ffffffb0' });
   w.save('gust.png');
 }
+
+// ---------- Region hazards: farmer (16x24, walk, walk, wind-up, swing), owl (16x12, perched, swoop), slate ----------
+const pad = (rows, w) => rows.map(r => r.padEnd(w, '.').slice(0, w));
+export function hazards() {
+  const fp = { o: '#1c1824', h: '#c8a050', H: '#8a6a30', s: '#e0b088', c: '#6a7a4a', C: '#4a5a34', p: '#4a4058', w: '#7a5a30', m: '#d4d8e0', b: '#3a2a20' };
+  const head = ['...HHHHHH', '..hhhhhhhh', '....osso', '....ssso', '.....ss'];
+  const body = ['....cccc', '...cCccc', '...cCccs', '...cCcc', '....ccc', '....pppp'];
+  const legsA = ['....p..p', '...pp..p', '...bb..bb'];
+  const legsB = ['.....pp', '.....pp', '....bbb'];
+  const withPole = (rows, col) => rows.map(r => { const a = r.padEnd(16, '.').split(''); if (a[col] === '.') a[col] = 'w'; return a.join(''); });
+  const walk = legs => pad(['.........mmmmm', '.........m...w', ...withPole([...head, ...body, ...legs].slice(0, 15), 13)], 16);
+  const windup = pad(['..mmmm', '.m..w', '.....w', ...head.map(r => r), ...body, ...legsA, '', '', '', '', '', ''].slice(0, 24).map((r, i) => i > 2 && i < 8 ? r : r), 16);
+  const swing = pad([...head, ...body, '...ww', '..w..p..p', '.w..pp..p', 'w...bb..bb', 'mmmm', '.mmmmm', '', '', '', '', '', '', '', '', ''].slice(0, 24), 16);
+  const frames = [walk(legsA), walk(legsB), windup, swing].map(f => pad([...f, ...Array(24).fill('')].slice(0, 24), 16));
+  const img = new Img(64, 24);
+  frames.forEach((f, i) => img.grid(i * 16, 0, f, fp));
+  img.save('farmer.png');
+
+  const op = { o: '#141218', a: '#5a4a3a', b: '#8a7458', c: '#c8b090', e: '#f0d040', k: '#141218' };
+  const perched = pad(['', '....oo....oo', '....oaooooao', '....oaeakeao', '....oabbbbao', '....obcccbo', '....obcccbo', '....oabbbao', '.....oaaao', '......o.o', '', ''], 16);
+  const swoop = pad(['', '', 'oo..........oo', 'oaao.oooo.oaao', '.obaoaeaoaobo', '..oobbbbbboo', '....occco', '.....oco', '......o', '', '', ''], 16);
+  const owl = new Img(32, 12);
+  owl.grid(0, 0, perched, op); owl.grid(16, 0, swoop, op);
+  owl.save('owl.png');
+
+  const slate = new Img(8, 4);
+  slate.grid(0, 0, ['oooooooo', 'oaabaaao', 'oaaaabao', 'oooooooo'], { o: '#1c1e28', a: '#4e5468', b: '#7a8298' });
+  slate.save('slate.png');
+  const spark = new Img(3, 3);
+  spark.grid(0, 0, ['.a.', 'aba', '.a.'], { a: '#ff7a2a', b: '#fff0a0' });
+  spark.save('spark.png');
+}

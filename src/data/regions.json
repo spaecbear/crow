@@ -112,6 +112,12 @@
       {"id": "lost_button", "x": 1260, "up": 116},
       {"id": "foil_scrap", "x": 1680, "up": 102},
       {"id": "jet_bead", "x": 1975, "up": 102}
+    ],
+    "hazards": [
+      {"type": "sparks", "x": 320, "up": 192, "every": 5},
+      {"type": "sparks", "x": 690, "up": 262, "every": 6},
+      {"type": "sparks", "x": 1060, "up": 162, "every": 4.5},
+      {"type": "sparks", "x": 1860, "up": 222, "every": 5.5}
     ]
   },
   {
@@ -156,6 +162,11 @@
       {"id": "tin_ring", "x": 1800, "up": 136},
       {"id": "foil_scrap", "x": 2093, "up": 72},
       {"id": "soot_quill", "x": 40, "up": 172}
+    ],
+    "hazards": [
+      {"type": "farmer", "x1": 150, "x2": 420},
+      {"type": "farmer", "x1": 900, "x2": 1180},
+      {"type": "farmer", "x1": 1600, "x2": 1950}
     ]
   },
   {
@@ -206,6 +217,13 @@
       {"id": "glass_bead", "x": 1915, "up": 62},
       {"id": "foil_scrap", "x": 2127, "up": 202},
       {"id": "night_key", "x": 972, "up": 252}
+    ],
+    "hazards": [
+      {"type": "slate", "x": 132, "up": 152},
+      {"type": "slate", "x": 628, "up": 122},
+      {"type": "slate", "x": 1102, "up": 102},
+      {"type": "slate", "x": 1478, "up": 172},
+      {"type": "slate", "x": 1832, "up": 142}
     ]
   },
   {
@@ -254,6 +272,11 @@
       {"id": "chalk_stub", "x": 1930, "up": 206},
       {"id": "blue_marble", "x": 1580, "up": 136},
       {"id": "black_pearl", "x": 2205, "up": 112}
+    ],
+    "hazards": [
+      {"type": "owl", "x": 180, "up": 184},
+      {"type": "owl", "x": 1440, "up": 204},
+      {"type": "owl", "x": 1960, "up": 206}
     ]
   },
   {

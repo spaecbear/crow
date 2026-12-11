@@ -52,6 +52,16 @@ All flight numbers are in `src/config.ts` (`FLIGHT`, `ZONES`, `CAMERA`), along w
 
 Down or S (or a downward swipe of the steering thumb) drops through the perch you stand on. The ground still catches you.
 
+## Hazards by area
+
+Each area adds its own danger (a `hazards` list per region in `regions.json`, classes in `src/systems/hazards.ts`):
+
+- Ashspire: rooftop cats and the car lane.
+- Emberwick: chimneys puff dark smoke, then throw a burst of sparks up through their updraft (`sparks`: x, up, every).
+- Wheatmoor: farmers walk the field and wind up a scythe swing when you fly low nearby (`farmer`: x1, x2).
+- Greywell: loose slates rattle on roof edges when you pass under, then drop; they reset after a few seconds (`slate`: x, up).
+- Duskmere: owls sit on pillars and rooftops and swoop at you when you come close (`owl`: x, up).
+
 ## Crow abilities
 
 The ability button is Shift (or the touch button above the thumb, bottom right).

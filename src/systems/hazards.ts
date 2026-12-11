@@ -141,3 +141,133 @@ export class CarLane implements Hazard {
     return null;
   }
 }
+
+type CrowLike = { x: number; y: number; perch: Perch | null };
+
+/** Wheatmoor: a farmer walks the field; a crow flying low and near gets a scythe swing. */
+export class Farmer implements Hazard {
+  private x: number; private dir = 1; private t = 0; private walked = 0;
+  private phase: 'walk' | 'windup' | 'swing' | 'rest' = 'walk';
+  private s: Phaser.GameObjects.Sprite;
+  constructor(scene: Phaser.Scene, private x1: number, private x2: number, private groundY: number) {
+    this.x = (x1 + x2) / 2;
+    // Feet sit on row 17 of the 24px frame.
+    this.s = scene.add.sprite(this.x, groundY, 'farmer', 0).setOrigin(0.5, 17 / 24).setDepth(44);
+  }
+  update(dt: number, crow: CrowLike) {
+    this.t -= dt;
+    const near = Math.abs(crow.x - this.x) < 30 && crow.y > this.groundY - 40;
+    if (this.phase === 'walk') {
+      this.x += this.dir * 16 * dt; this.walked += 16 * dt;
+      if (this.x < this.x1) this.dir = 1; if (this.x > this.x2) this.dir = -1;
+      if (near) { this.phase = 'windup'; this.t = 0.45; this.dir = Math.sign(crow.x - this.x) || this.dir; }
+    } else if (this.t <= 0) {
+      if (this.phase === 'windup') { this.phase = 'swing'; this.t = 0.3; }
+      else if (this.phase === 'swing') { this.phase = 'rest'; this.t = 0.9; }
+      else this.phase = 'walk';
+    }
+    const f = this.phase === 'walk' ? Math.floor(this.walked / 5) % 2 : this.phase === 'windup' ? 2 : this.phase === 'swing' ? 3 : 0;
+    // Drawn facing left; flip to face right.
+    this.s.setFrame(f).setFlipX(this.dir > 0).setPosition(Math.round(this.x), this.groundY);
+  }
+  hits(box: Box) {
+    if (this.phase !== 'swing') return null;
+    const reach = { x: this.dir > 0 ? this.x : this.x - 22, y: this.groundY - 22, w: 22, h: 22 };
+    return overlap(box, reach) ? { x: this.x } : null;
+  }
+}
+
+/** Emberwick: a chimney that every few seconds puffs, then throws a burst of hot sparks upward. */
+export class Sparks implements Hazard {
+  private t: number; private sparks: { s: Phaser.GameObjects.Image; vx: number; vy: number; life: number }[] = [];
+  private warn: Phaser.GameObjects.Image | null = null;
+  constructor(private scene: Phaser.Scene, private x: number, private y: number, private every = 5) {
+    this.t = Phaser.Math.FloatBetween(1, every);
+  }
+  update(dt: number) {
+    this.t -= dt;
+    if (this.t < 0.8 && !this.warn) {
+      // The tell: a dark puff of smoke before the burst.
+      this.warn = this.scene.add.image(this.x, this.y - 4, 'smoke').setTint(0x2a2020).setDepth(46);
+      this.scene.tweens.add({ targets: this.warn, y: this.y - 14, alpha: 0, scale: 1.8, duration: 800 });
+    }
+    if (this.t <= 0) {
+      this.t = this.every; this.warn?.destroy(); this.warn = null;
+      for (let i = 0; i < 7; i++) {
+        const s = this.scene.add.image(this.x, this.y - 2, 'spark').setDepth(47).setBlendMode(Phaser.BlendModes.ADD);
+        this.sparks.push({ s, vx: Phaser.Math.Between(-30, 30), vy: Phaser.Math.Between(-150, -100), life: 1.4 });
+      }
+    }
+    for (const p of this.sparks) {
+      p.vy += 120 * dt; p.life -= dt;
+      p.s.x += p.vx * dt; p.s.y += p.vy * dt; p.s.setAlpha(Math.min(1, p.life * 2));
+      if (p.life <= 0) p.s.destroy();
+    }
+    this.sparks = this.sparks.filter(p => p.life > 0);
+  }
+  hits(box: Box) {
+    for (const p of this.sparks) if (p.life > 0.3 && overlap(box, { x: p.s.x - 2, y: p.s.y - 2, w: 4, h: 4 })) return { x: p.s.x };
+    return null;
+  }
+}
+
+/** Greywell: a loose slate on a roof edge rattles when the crow passes below, then drops. */
+export class Slate implements Hazard {
+  private s: Phaser.GameObjects.Image; private state: 'idle' | 'shake' | 'fall' | 'gone' = 'idle';
+  private t = 0; private vy = 0;
+  constructor(scene: Phaser.Scene, private x: number, private y: number, private groundY: number) {
+    this.s = scene.add.image(x, y, 'slate').setDepth(46);
+  }
+  update(dt: number, crow: CrowLike) {
+    this.t -= dt;
+    if (this.state === 'idle' && crow.y > this.y + 6 && Math.abs(crow.x - this.x) < 26) { this.state = 'shake'; this.t = 0.6; }
+    else if (this.state === 'shake') { this.s.x = this.x + (Math.floor(this.t * 30) % 2); if (this.t <= 0) { this.state = 'fall'; this.vy = 0; this.s.x = this.x; } }
+    else if (this.state === 'fall') {
+      this.vy += 400 * dt; this.s.y += this.vy * dt; this.s.angle += 200 * dt;
+      if (this.s.y > this.groundY) { this.state = 'gone'; this.t = 6; this.s.setVisible(false); }
+    } else if (this.state === 'gone' && this.t <= 0) {
+      this.state = 'idle'; this.s.setPosition(this.x, this.y).setAngle(0).setVisible(true).setAlpha(0);
+      this.s.scene.tweens.add({ targets: this.s, alpha: 1, duration: 500 });
+    }
+  }
+  hits(box: Box) {
+    if (this.state !== 'fall') return null;
+    return overlap(box, { x: this.s.x - 4, y: this.s.y - 2, w: 8, h: 4 }) ? { x: this.s.x } : null;
+  }
+}
+
+/** Duskmere: an owl on a high perch swoops at a crow that comes close, then flies back. */
+export class Owl implements Hazard {
+  private x: number; private y: number; private vx = 0; private vy = 0; private t = 0;
+  private phase: 'sit' | 'swoop' | 'return' = 'sit';
+  private s: Phaser.GameObjects.Sprite;
+  constructor(scene: Phaser.Scene, private hx: number, private hy: number) {
+    this.x = hx; this.y = hy;
+    this.s = scene.add.sprite(hx, hy, 'owl', 0).setOrigin(0.5, 1).setDepth(46);
+  }
+  update(dt: number, crow: CrowLike) {
+    this.t -= dt;
+    if (this.phase === 'sit') {
+      const d = Phaser.Math.Distance.Between(crow.x, crow.y, this.x, this.y);
+      if (d < 70 && this.t <= 0) {
+        this.phase = 'swoop'; this.t = 0.9;
+        const k = 1 / 0.6; this.vx = (crow.x - this.x) * k; this.vy = (crow.y - this.y) * k + 30;
+      }
+    } else if (this.phase === 'swoop') {
+      this.x += this.vx * dt; this.y += this.vy * dt; this.vy -= 60 * dt;
+      if (this.t <= 0) this.phase = 'return';
+    } else {
+      const dx = this.hx - this.x, dy = this.hy - this.y, d = Math.hypot(dx, dy);
+      if (d < 3) { this.x = this.hx; this.y = this.hy; this.phase = 'sit'; this.t = 2.5; }
+      else { this.x += dx / d * 80 * dt; this.y += dy / d * 80 * dt; }
+    }
+    this.s.setFrame(this.phase === 'sit' ? 0 : 1).setPosition(Math.round(this.x), Math.round(this.y))
+      .setFlipX((this.phase === 'return' ? this.hx - this.x : this.vx) > 0);
+  }
+  hits(box: Box) {
+    if (this.phase !== 'swoop') return null;
+    if (!overlap(box, { x: this.x - 6, y: this.y - 9, w: 12, h: 8 })) return null;
+    this.phase = 'return';
+    return { x: this.x };
+  }
+}

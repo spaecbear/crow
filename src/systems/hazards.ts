@@ -24,13 +24,40 @@ export class Cat implements Hazard {
   private leaping = false;
   private walked = 0;
   private sprite: Phaser.GameObjects.Sprite;
+  private gone = 0;          // seconds until a blasted cat slinks back
+  private flung: { vx: number; vy: number; y: number } | null = null;
 
   constructor(scene: Phaser.Scene, private roof: Perch) {
     this.x = roof.x + roof.w / 2;
     this.sprite = scene.add.sprite(this.x, roof.y, 'cat', 0).setOrigin(0.5, 1).setDepth(45);
   }
 
+  /** Red-eyed spark: knocks the cat off its roof; it slinks back later. */
+  blast(fromX: number, fromY: number, radius: number) {
+    if (this.gone > 0 || this.flung) return false;
+    if (Phaser.Math.Distance.Between(fromX, fromY, this.x, this.roof.y + this.yOff - 4) > radius) return false;
+    const away = Math.sign(this.x - fromX) || 1;
+    this.flung = { vx: away * 140, vy: -150, y: this.roof.y + this.yOff };
+    this.leaping = false; this.crouch = 0; this.yOff = 0;
+    this.sprite.setFrame(4).setFlipX(away > 0);
+    return true;
+  }
+
   update(dt: number, crow: { x: number; y: number; perch: Perch | null }) {
+    if (this.flung) {
+      const f = this.flung;
+      f.vy += 420 * dt; this.x += f.vx * dt; f.y += f.vy * dt;
+      this.sprite.setPosition(Math.round(this.x), Math.round(f.y)).setAngle(this.sprite.angle + f.vx * dt * 4);
+      if (f.y > this.roof.y + 260) { this.flung = null; this.gone = 12; this.sprite.setVisible(false).setAngle(0); }
+      return;
+    }
+    if (this.gone > 0) {
+      this.gone -= dt;
+      if (this.gone > 0) return;
+      this.x = this.roof.x + 8; this.dir = 1; this.rest = 1;
+      this.sprite.setVisible(true).setAlpha(0);
+      this.sprite.scene.tweens.add({ targets: this.sprite, alpha: 1, duration: 600 });
+    }
     const min = this.roof.x + 8, max = this.roof.x + this.roof.w - 8;
     let frame = 0;
     if (this.leaping) {
@@ -73,7 +100,7 @@ export class Cat implements Hazard {
   }
 
   hits(box: Box) {
-    if (this.rest > 0 || this.crouch > 0) return null;
+    if (this.rest > 0 || this.crouch > 0 || this.gone > 0 || this.flung) return null;
     const top = this.roof.y + this.yOff;
     if (!overlap(box, { x: this.x - 7, y: top - 8, w: 14, h: 8 })) return null;
     this.rest = 2.5; // sits and grooms after a swipe

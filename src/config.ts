@@ -38,6 +38,10 @@ export const ZONES = {
 
 export const CAMERA = { lerp: 0.12, lookAhead: 28 };
 
+export const BLAST = { radius: 56, cooldown: 6 };
+/** Albino: instead of slowing the world it speeds itself up, so the day burns this much faster. */
+export const ALBINO_DAY_BURN = 3;
+
 export const SLOW_TIME = {
   // Duration is per hatchling type: "slowTime" in src/data/hatchlings.json.
   worldScale: 0.3,         // world speed while active (the crow keeps full speed)

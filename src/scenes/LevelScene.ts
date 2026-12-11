@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
-import { SCORE, CAMERA, FLIGHT, GAME_H, GAME_W, SLOW_TIME } from '../config';
+import { ALBINO_DAY_BURN, BLAST, SCORE, CAMERA, FLIGHT, GAME_H, GAME_W, SLOW_TIME } from '../config';
 import itemsData from '../data/items.json';
 import regionsData from '../data/regions.json';
 import { Crow, Perch, Zone } from '../systems/crow';
 import { Cat, CarLane, Hazard } from '../systems/hazards';
 import { Controls } from '../systems/input';
-import { BANDS, bandFull, bandLevel, bandSteps, SEASONS, state } from '../systems/state';
+import { BANDS, BandId, bandFull, bandLevel, bandSteps, SEASONS, state } from '../systems/state';
 import { bestFind, hatchling, lookFor, makeClutch, CrowData } from '../systems/lineage';
 import { ClutchPanel, LineagePanel } from '../systems/panels';
 import { makeCrowView } from '../systems/crow';
@@ -199,11 +199,11 @@ export class LevelScene extends Phaser.Scene {
     this.staminaBar = hud(this.add.rectangle(7, 7, 50, 4, 0xf2f2f2).setOrigin(0), 901);
     hud(this.add.rectangle(68, 9, 13, 13, 0x000000, 0.5).setStrokeStyle(1, 0xffffff, 0.4));
     this.carrySlot = hud(this.add.image(68, 9, 'px').setVisible(false), 901);
-    // Grey band steps: three small pips under the stamina bar.
-    const grey = BANDS.find(b => b.id === 'grey')!;
-    for (let i = 0; i < grey.steps; i++) {
+    // Steps of the band this region restores: small pips under the stamina bar.
+    const band = this.pipBand();
+    for (let i = 0; i < band.steps; i++) {
       hud(this.add.rectangle(8 + i * 7, 15, 4, 4, 0x000000, 0.45).setStrokeStyle(1, 0xffffff, 0.5));
-      this.bandPips.push(hud(this.add.rectangle(8 + i * 7, 15, 3, 3, 0xe8ecf4), 901));
+      this.bandPips.push(hud(this.add.rectangle(8 + i * 7, 15, 3, 3, Phaser.Display.Color.HexStringToColor((band as any).color).color), 901));
     }
     this.slowMeterBg = hud(this.add.rectangle(30, 13, 28, 3, 0x000000, 0.45).setOrigin(0));
     this.slowMeter = hud(this.add.rectangle(30, 13, 28, 3, 0xc8d4ec).setOrigin(0), 901);
@@ -229,7 +229,7 @@ export class LevelScene extends Phaser.Scene {
       };
       mkBtn(GAME_W - 18, GAME_H - 20, 'grab', 'grab', 13);
       const sc = hud(this.add.circle(GAME_W - 46, GAME_H - 14, 10, 0xffffff, 0.15).setStrokeStyle(1, 0xffffff, 0.4), 950);
-      const st = hud(txt(this, GAME_W - 46, GAME_H - 14, 'slow').setOrigin(0.5), 951);
+      const st = hud(txt(this, GAME_W - 46, GAME_H - 14, this.power() === 'blast' ? 'spark' : 'slow').setOrigin(0.5), 951);
       this.controls.bindButton(sc, 'slow');
       this.slowBtn = [sc, st];
       mkBtn(GAME_W - 16, 34, 'shelf', 'shelf', 10);
@@ -256,13 +256,14 @@ export class LevelScene extends Phaser.Scene {
     this.pointsText.setText(`${state.points}/${this.target()} pts`);
     if (this.sun) this.sun.x = GAME_W - 70 + 64 * state.dayT;
     this.dayText.setText(`${this.seasonName()}  ${state.crow.name}`);
-    const steps = bandSteps('grey');
+    const steps = bandSteps(this.pipBand().id);
     this.bandPips.forEach((p, i) => p.setVisible(i < steps));
-    const unlocked = bandFull('grey');
+    const unlocked = this.power() !== null;
     this.slowMeterBg?.setVisible(unlocked);
     this.slowMeter?.setVisible(unlocked);
     if (this.slowMeter) {
-      const k = this.slowT > 0 ? this.slowT / hatchling(state.crow.type).slowTime : 1 - this.slowCd / SLOW_TIME.cooldown;
+      const cd = this.power() === 'blast' ? BLAST.cooldown : SLOW_TIME.cooldown;
+      const k = this.slowT > 0 ? this.slowT / hatchling(state.crow.type).slowTime : 1 - this.slowCd / cd;
       this.slowMeter.width = 28 * k;
       this.slowMeter.setAlpha(this.slowCd > 0 && this.slowT === 0 ? 0.45 : 1);
     }
@@ -340,6 +341,30 @@ export class LevelScene extends Phaser.Scene {
     if (under) { p.y = under.y; p.resting = under; }
     this.pickups.push(p);
     return p;
+  }
+
+  /** What the ability button (Shift / touch) does for this crow, if anything yet. */
+  private power(): 'slow' | 'blast' | null {
+    if (state.crow.type === 'redeyed') return 'blast';
+    return bandFull('grey') ? 'slow' : null;
+  }
+
+  /** The band whose steps the HUD pips show: the one this region's resonant objects restore. */
+  private pipBand() {
+    const res = this.region.items.map(s => itemDef(s.id)).find(d => d.rarity === 'resonant' && d.band);
+    return BANDS.find(b => b.id === (res?.band ?? BANDS.find(x => !bandFull(x.id))?.id ?? 'green'))!;
+  }
+
+  private blast() {
+    this.slowCd = BLAST.cooldown;
+    const { x, y } = this.crow;
+    const ring = this.add.circle(x, y - 6, 4, 0xff7a3a, 0.5).setStrokeStyle(2, 0xffc070).setDepth(70);
+    this.tweens.add({ targets: ring, radius: BLAST.radius, alpha: 0, duration: 350, onComplete: () => ring.destroy() });
+    this.cameras.main.shake(100, 0.004);
+    sfx.hit();
+    let n = 0;
+    for (const h of this.hazards) if (h instanceof Cat && h.blast(x, y - 6, BLAST.radius)) n++;
+    if (n) this.toast(n > 1 ? 'Cats, gone.' : 'Off the roof it goes.', 1200);
   }
 
   private target() { return this.region.pointsToReveal ?? 0; }
@@ -420,12 +445,16 @@ export class LevelScene extends Phaser.Scene {
     sfx.deposit();
     const d = itemDef(id);
     if (d.rarity === 'resonant' && d.band) {
-      const band = d.band as 'grey';
+      const band = d.band as BandId;
       this.restoreTo(band, bandLevel(band));
       this.time.delayedCall(300, () => sfx.hum());
       if (bandFull(band)) {
         const key = this.sys.game.device.input.touch ? 'the slow button' : 'Shift';
-        this.time.delayedCall(3600, () => this.toast(`The grey comes back as silver.\nTime bends a little in your wings. (${key})`, 4500));
+        const name = BANDS.find(b => b.id === band)!.name.toLowerCase();
+        const msg = band === 'grey'
+          ? `The grey comes back as silver.\nTime bends a little in your wings. (${key})`
+          : `The ${name} is back in the world.\nNew eggs may carry it.`;
+        this.time.delayedCall(3600, () => this.toast(msg, 4500));
         this.toast(`${d.name} placed in the nest.`);
       } else {
         this.toast(`${d.name} placed in the nest.\nSomething in the sky remembers.`);
@@ -531,6 +560,7 @@ export class LevelScene extends Phaser.Scene {
     state.day += 1;
     // Most of the day's points fade overnight; the finds go back where they were.
     state.points = Math.floor(state.points * SCORE.keepAtDusk);
+    state.shieldUsed = false; state.reviveUsed = false;
     state.bag = [];
     const d = state.carried ? itemDef(state.carried).name.toLowerCase() : null;
     const home = d ? `Dusk. You glide home with the ${d}.` : 'Dusk. You glide home.';
@@ -578,9 +608,10 @@ export class LevelScene extends Phaser.Scene {
     if (this.slowT > 0) {
       this.slowT = Math.max(0, this.slowT - dt);
       if (this.slowT === 0) this.slowCd = SLOW_TIME.cooldown;
-    } else if (c.slowPressed && bandFull('grey') && this.slowCd === 0) {
-      this.slowT = hatchling(state.crow.type).slowTime;
-      sfx.slow();
+    } else if (c.slowPressed && this.slowCd === 0) {
+      const pw = this.power();
+      if (pw === 'slow') { this.slowT = hatchling(state.crow.type).slowTime; sfx.slow(); }
+      else if (pw === 'blast') this.blast();
     }
     const wdt = this.slowT > 0 ? dt * SLOW_TIME.worldScale : dt;
 
@@ -601,7 +632,12 @@ export class LevelScene extends Phaser.Scene {
     for (const h of this.hazards) {
       h.update(wdt, this.crow);
       const hit = this.crow.invuln === 0 ? h.hits(this.crow.hitbox) : null;
-      if (hit && this.crow.bump(hit.x)) {
+      if (hit && state.crow.type === 'greeneyed' && !state.shieldUsed && this.crow.invuln === 0) {
+        state.shieldUsed = true;
+        this.crow.invuln = 1.5;
+        this.cameras.main.flash(150, 90, 220, 120, false);
+        this.toast('Your feathers turn the blow. (shield spent)', 1600);
+      } else if (hit && this.crow.bump(hit.x)) {
         this.loseSomething(Math.sign(this.crow.x - hit.x) * 40);
         this.cameras.main.shake(120, 0.006);
         sfx.hit();
@@ -626,7 +662,14 @@ export class LevelScene extends Phaser.Scene {
 
     // Day timer
     if (r.dayTimer) {
-      state.dayT = Math.min(1, state.dayT + wdt / (r.dayLengthSec ?? hatchling(state.crow.type).dayLength));
+      // The albino's speed-up burns the day instead of slowing the world.
+      const burn = this.slowT > 0 && state.crow.type === 'albino' ? dt * ALBINO_DAY_BURN : wdt;
+      state.dayT = Math.min(1, state.dayT + burn / (r.dayLengthSec ?? hatchling(state.crow.type).dayLength));
+      if (state.dayT >= 1 && state.crow.type === 'goldensheen' && !state.reviveUsed) {
+        state.reviveUsed = true; state.dayT = 0.5; this.duskWarned = false;
+        this.cameras.main.flash(400, 255, 220, 140, false);
+        this.toast('The sun climbs back to noon for you.', 2500);
+      }
       this.sky.setTint(skyColor(state.dayT));
       if (state.dayT >= 1) this.dusk();
       else if (state.dayT > 0.88 && !this.duskWarned) { this.duskWarned = true; this.toast('The light is going. Head home.'); }

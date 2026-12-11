@@ -1,7 +1,7 @@
 [
-  { "id": "worn_river_stone", "name": "Worn river stone", "rarity": "resonant", "band": "grey", "flavor": "Caught so many times it has no edges left." },
-  { "id": "grey_feather", "name": "Grey feather", "rarity": "resonant", "band": "grey", "flavor": "Not yours. Not any bird's you know." },
-  { "id": "pewter_mug_lid", "name": "Pewter mug lid", "rarity": "resonant", "band": "grey", "flavor": "Dented where a big hand closed it, gently." },
+  { "id": "worn_river_stone", "name": "Worn river stone", "rarity": "resonant", "band": "green", "flavor": "Caught so many times it has no edges left." },
+  { "id": "grey_feather", "name": "Moss feather", "rarity": "resonant", "band": "green", "flavor": "Not yours. Not any bird's you know." },
+  { "id": "pewter_mug_lid", "name": "Pewter mug lid", "rarity": "resonant", "band": "green", "flavor": "Dented where a big hand closed it, gently." },
   { "id": "bottle_cap", "name": "Bottle cap", "rarity": "common", "flavor": "Bent from a long night." },
   { "id": "lost_button", "name": "Lost button", "rarity": "common", "flavor": "Someone is missing this." },
   { "id": "copper_coin", "name": "Copper coin", "rarity": "uncommon", "flavor": "Worn smooth by a lot of pockets." },

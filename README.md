@@ -50,6 +50,18 @@ Stamina refills only while perched. Walking off a perch gives 100 ms of coyote t
 
 All flight numbers are in `src/config.ts` (`FLIGHT`, `ZONES`, `CAMERA`), along with `SLOW_TIME`. Slow-time length per crow is `slowTime` in `hatchlings.json`. The flight code is `src/systems/crow.ts`.
 
+## Crow abilities
+
+The ability button is Shift (or the touch button above the thumb, bottom right).
+
+- Green-eyed: shrugs off the first hit each day.
+- Red-eyed: the button fires a spark burst (`BLAST` in `src/config.ts`). Cats nearby are blasted off their roof and come back after 12s.
+- Golden-sheen: once a day, when dusk arrives, the sun climbs back to noon.
+- Grey band (restored later in the game): the button slows time for every crow. Grey-flecked holds it longer.
+- Albino: its slow time speeds the crow up instead, so the day burns 3x as fast while it lasts (`ALBINO_DAY_BURN`).
+
+Band order is now Green, Red, Gold, Grey, Violet. Ashspire's resonant objects restore Green.
+
 ## The day loop
 
 - Each day lasts `dayLength` seconds, set per crow type in `hatchlings.json`: a common crow gets 60s, rarer crows get more.

@@ -11,6 +11,8 @@ export const state = {
   season: 1,                    // 1..lifespan of the current crow; each completed run is a season
   crow: null as unknown as import('./lineage').CrowData,
   lineage: [] as import('./lineage').LineageEntry[],   // retired crows, oldest first
+  shieldUsed: false,            // Green-eyed: first hit of the day is free
+  reviveUsed: false,            // Golden-sheen: dusk turns back once a day
   points: 0,                    // today's points; part of them carry over at dusk
   bag: [] as string[],          // common finds collected this day (lost on a hit, returned at dusk)
   revealed: [] as string[],     // resonant objects that have appeared

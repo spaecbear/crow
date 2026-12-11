@@ -48,6 +48,10 @@ function pickName(taken: string[]) {
 export const SECRET_ITEMS = (itemsData as { id: string; rarity: string }[]).filter(i => i.rarity === 'secret').map(i => i.id);
 export const secretsFound = () => SECRET_ITEMS.filter(id => state.shelf.includes(id)).length;
 
+/** The five prism shards of the final level; all of them home guarantee an Albino egg. */
+export const SPECTRUM_ITEMS = (itemsData as { id: string; rarity: string }[]).filter(i => i.rarity === 'spectrum').map(i => i.id);
+export const spectrumFound = () => SPECTRUM_ITEMS.filter(id => state.shelf.includes(id)).length;
+
 export function availableTypes() {
   return HATCHLINGS.filter(h => !h.secret && h.chance > 0 && h.requires.every(b => bandFull(b)));
 }
@@ -70,6 +74,8 @@ export function makeClutch(gen: number, taken: string[]): CrowData[] {
   }
   // Every secret object home: one egg is always Ebony.
   if (secretsFound() === SECRET_ITEMS.length) eggs[1].type = 'ebony';
+  // The whole spectrum home: one egg is always Albino.
+  if (spectrumFound() === SPECTRUM_ITEMS.length) eggs[2].type = 'albino';
   return Phaser_shuffle(eggs);
 }
 
@@ -78,7 +84,7 @@ function Phaser_shuffle<T>(a: T[]) {
   return a;
 }
 
-const RANK: Record<string, number> = { common: 0, uncommon: 1, rare: 2, resonant: 3, secret: 4 };
+const RANK: Record<string, number> = { common: 0, uncommon: 1, rare: 2, resonant: 3, secret: 4, spectrum: 4 };
 export function bestFind(found: string[]): string | null {
   let best: string | null = null, br = -1;
   for (const id of found) {

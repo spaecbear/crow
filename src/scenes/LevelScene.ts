@@ -6,7 +6,7 @@ import { Crow, Perch, Zone } from '../systems/crow';
 import { Cat, CarLane, Farmer, Hazard, Owl, Slate, Sparks } from '../systems/hazards';
 import { Controls } from '../systems/input';
 import { BANDS, BandId, bandFull, bandLevel, bandSteps, SEASONS, state } from '../systems/state';
-import { bestFind, hatchling, lookFor, makeClutch, CrowData, SECRET_ITEMS, secretsFound } from '../systems/lineage';
+import { bestFind, hatchling, lookFor, makeClutch, CrowData, SECRET_ITEMS, secretsFound, SPECTRUM_ITEMS, spectrumFound } from '../systems/lineage';
 import { ClutchPanel, LineagePanel } from '../systems/panels';
 import { makeCrowView } from '../systems/crow';
 import { txt } from '../systems/text';
@@ -32,7 +32,7 @@ const toggleAutoGrab = () => {
 };
 const itemDef = (id: string) => ITEMS.find(i => i.id === id)!;
 /** Resonant and secret objects are carried in the beak to the nest; other finds go in the bag. */
-const carries = (id: string) => ['resonant', 'secret'].includes(itemDef(id).rarity);
+const carries = (id: string) => ['resonant', 'secret', 'spectrum'].includes(itemDef(id).rarity);
 const REGIONS = regionsData as unknown as Region[];
 
 const GRAB_RANGE = 14;
@@ -62,7 +62,7 @@ class Pickup {
   wait = 0; // seconds before it can be picked up again (after being knocked loose)
   constructor(scene: Phaser.Scene, public id: string, public x: number, public y: number) {
     this.sprite = scene.add.image(x, y, `item-${id}`).setOrigin(0.5, 1).setDepth(30);
-    if (itemDef(id).rarity === 'resonant') this.glint = scene.add.image(x, y - 6, 'glint').setDepth(31).setAlpha(0);
+    if (['resonant', 'spectrum'].includes(itemDef(id).rarity)) this.glint = scene.add.image(x, y - 6, 'glint').setDepth(31).setAlpha(0);
   }
   update(dt: number, perches: Perch[]) {
     this.wait = Math.max(0, this.wait - dt);
@@ -188,7 +188,7 @@ export class LevelScene extends Phaser.Scene {
       // Resonant objects stay hidden until enough points reveal them.
       if (itemDef(s.id).rarity === 'resonant' && (state.shelf.includes(s.id) || !state.revealed.includes(s.id))) continue;
       // Secret objects are always out there, unlit, until they are home.
-      if (itemDef(s.id).rarity === 'secret' && state.shelf.includes(s.id)) continue;
+      if (['secret', 'spectrum'].includes(itemDef(s.id).rarity) && state.shelf.includes(s.id)) continue;
       this.spawnItem(s.id, s.x, s.up);
     }
     this.refreshShelfDisplay();
@@ -239,7 +239,8 @@ export class LevelScene extends Phaser.Scene {
     this.carrySlot = hud(this.add.image(68, 9, 'px').setVisible(false), 901);
     // Steps of the band this region restores: small pips under the stamina bar.
     const band = this.pipBand();
-    for (let i = 0; i < band.steps; i++) {
+    const hasResonant = this.region.items.some(s => itemDef(s.id).rarity === 'resonant');
+    for (let i = 0; i < (hasResonant ? band.steps : 0); i++) {
       hud(this.add.rectangle(8 + i * 7, 15, 4, 4, 0x000000, 0.45).setStrokeStyle(1, 0xffffff, 0.5));
       this.bandPips.push(hud(this.add.rectangle(8 + i * 7, 15, 3, 3, Phaser.Display.Color.HexStringToColor((band as any).color).color), 901));
     }
@@ -402,6 +403,7 @@ export class LevelScene extends Phaser.Scene {
   private power(): 'slow' | 'blast' | 'shadow' | null {
     if (state.crow.type === 'redeyed') return 'blast';
     if (state.crow.type === 'ebony') return 'shadow';
+    if (state.crow.type === 'albino') return 'slow'; // its own speed-up, no colour needed
     return bandFull('grey') ? 'slow' : null;
   }
 
@@ -489,6 +491,11 @@ export class LevelScene extends Phaser.Scene {
     p.destroy();
     this.pickups = this.pickups.filter(q => q !== p);
     const d = itemDef(p.id);
+    if (d.rarity === 'spectrum') {
+      state.carried = p.id;
+      this.toast(`${d.name}\n${d.flavor}\nCarry it home to the nest.`);
+      return;
+    }
     if (d.rarity === 'secret') {
       state.carried = p.id;
       this.toast(`${d.name}\n${d.flavor}\nSomething in it wants to go home.`);
@@ -554,6 +561,11 @@ export class LevelScene extends Phaser.Scene {
       } else {
         this.toast(`${d.name} placed in the nest.\nSomething in the sky remembers.`);
       }
+    } else if (d.rarity === 'spectrum') {
+      const n = spectrumFound();
+      this.toast(n === SPECTRUM_ITEMS.length
+        ? `${d.name} placed in the nest.\nThe whole spectrum shines. A pale egg will come.`
+        : `${d.name} placed in the nest.\nThe light is coming together. (${n} of ${SPECTRUM_ITEMS.length})`, 4000);
     } else if (d.rarity === 'secret') {
       const n = secretsFound();
       this.toast(n === SECRET_ITEMS.length

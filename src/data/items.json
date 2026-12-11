@@ -34,5 +34,10 @@
   {"id": "jet_bead", "name": "Jet bead", "rarity": "secret", "flavor": "Blacker than the night it was lost in."},
   {"id": "soot_quill", "name": "Soot quill", "rarity": "secret", "flavor": "Leaves a smudge on everything but you."},
   {"id": "night_key", "name": "Night key", "rarity": "secret", "flavor": "Opens a door that is only there after dark."},
-  {"id": "black_pearl", "name": "Black pearl", "rarity": "secret", "flavor": "Its white glint looks back at you."}
+  {"id": "black_pearl", "name": "Black pearl", "rarity": "secret", "flavor": "Its white glint looks back at you."},
+  {"id": "shard_grey", "name": "Silver shard", "rarity": "spectrum", "flavor": "A piece of a light that was whole once."},
+  {"id": "shard_green", "name": "Green shard", "rarity": "spectrum", "flavor": "A piece of a light that was whole once."},
+  {"id": "shard_red", "name": "Red shard", "rarity": "spectrum", "flavor": "A piece of a light that was whole once."},
+  {"id": "shard_gold", "name": "Gold shard", "rarity": "spectrum", "flavor": "A piece of a light that was whole once."},
+  {"id": "shard_violet", "name": "Violet shard", "rarity": "spectrum", "flavor": "A piece of a light that was whole once."}
 ]

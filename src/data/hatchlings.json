@@ -19,7 +19,7 @@
     "ability": "Once a day, dusk turns back to noon", "look": "Gold shimmer in sunlight",
     "colors": { "body": "#3c3c4e", "eyes": "#ffffff", "tips": null, "sheen": "#d8b048" },
     "lifespan": 4, "dayLength": 90, "slowTime": 1.5 },
-  { "tier": 6, "id": "albino", "name": "Albino", "requires": ["grey"], "chance": 0.08,
+  { "tier": 6, "id": "albino", "name": "Albino", "requires": [], "chance": 0.03,
     "ability": "Speeds itself up, but burns the day 3x as fast", "look": "White feathers, pale eyes",
     "colors": { "body": "#fff8f0", "eyes": "#e8a0a8", "tips": null, "sheen": "#d0d4dc" },
     "lifespan": 3, "dayLength": 120, "slowTime": 3 },

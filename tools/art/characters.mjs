@@ -172,6 +172,11 @@ const ITEM_ART = {
   soot_quill: [[".......a", "......ab", ".....abc", "....abb.", "...abb..", "..abb...", ".a......", "a......."], {"a": "#08060c", "b": "#24202e", "c": "#ffffff"}],
   night_key: [["........", ".aa.....", "acba....", "abbaaaaa", ".aa.a.ba", "....a..a", "........", "........"], {"a": "#08060c", "b": "#24202e", "c": "#ffffff"}],
   black_pearl: [["........", "...aa...", "..abca..", ".abbbba.", ".abbbba.", "..abba..", "...aa...", "........"], {"a": "#08060c", "b": "#24202e", "c": "#ffffff"}],
+  shard_grey: [["....a...", "...aba..", "..abca..", "..abcba.", ".abccba.", ".abbbba.", "..aaaa..", "........"], {"a": "#4a5468", "b": "#9aa6bc", "c": "#f4f6fa"}],
+  shard_green: [["....a...", "...aba..", "..abca..", "..abcba.", ".abccba.", ".abbbba.", "..aaaa..", "........"], {"a": "#1e5a2c", "b": "#4ab05a", "c": "#c8f4c0"}],
+  shard_red: [["....a...", "...aba..", "..abca..", "..abcba.", ".abccba.", ".abbbba.", "..aaaa..", "........"], {"a": "#6a1a18", "b": "#d9503f", "c": "#ffc0a8"}],
+  shard_gold: [["....a...", "...aba..", "..abca..", "..abcba.", ".abccba.", ".abbbba.", "..aaaa..", "........"], {"a": "#7a5a10", "b": "#e8b84a", "c": "#fff0b0"}],
+  shard_violet: [["....a...", "...aba..", "..abca..", "..abcba.", ".abccba.", ".abbbba.", "..aaaa..", "........"], {"a": "#3a1e5a", "b": "#9a6ad0", "c": "#e8d8ff"}],
 };
 
 export function items() {

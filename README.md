@@ -58,6 +58,10 @@ The home nest is a wide woven bowl that holds one of every find: up to 36, piled
 
 Retired crows (the murder) idle on the top branch of the home tree and caw to greet you each time you land on the nest. Branches are drawn per size (tapered, drooping a little, with knots, a side twig and a leafy tip), and every leaf cluster sits on the trunk's crown or an upper branch tip.
 
+## The Prism (final level)
+
+East of Duskmere, open once Violet is complete. It mixes every hazard: rooftop cats, the car lane, chimney sparks, a farmer, falling slates and owls. Five prism shards (silver, green, red, gold, violet; rarity `spectrum`) are hidden on its high pillars and roofs. They glint, need no points, and are carried home one at a time. With all five in the nest, every clutch holds one Albino egg. The Resonant crow needs no luck: once all five colours are full, every clutch's first egg is a Resonant crow.
+
 ## Hazards by area
 
 Each area adds its own danger (a `hazards` list per region in `regions.json`, classes in `src/systems/hazards.ts`):
@@ -76,7 +80,7 @@ The ability button is Shift (or the touch button above the thumb, bottom right).
 - Red-eyed: the button fires a spark burst (`BLAST` in `src/config.ts`). Cats nearby are blasted off their roof and come back after 12s.
 - Golden-sheen: once a day, when dusk arrives, the sun climbs back to noon.
 - Grey band (restored later in the game): the button slows time for every crow. Grey-flecked holds it longer.
-- Albino: its slow time speeds the crow up instead, so the day burns 3x as fast while it lasts (`ALBINO_DAY_BURN`).
+- Albino: a 3% chance per egg from the very first clutch (no colour needed), and its own speed-up works from day one. Its slow time speeds the crow up instead, so the day burns 3x as fast while it lasts (`ALBINO_DAY_BURN`).
 
 - Ebony: the button does a shadow step, vanishing and reappearing 56px ahead (in the steering direction, mid-air too), with a moment untouchable (`SHADOW_STEP`). Ebony has no color: one secret object is hidden in each area (ink drop, jet bead, soot quill, night key, black pearl, rarity `secret`). They never glint and need no points. Carry each home; with all five in the nest, every clutch holds one Ebony egg.
 

@@ -235,7 +235,7 @@
     "dayTimer": true,
     "pointsToReveal": 11,
     "ground": "grass",
-    "exits": {"left": {"to": "greywell", "spawn": "right"}},
+    "exits": {"left": {"to": "greywell", "spawn": "right"}, "right": {"to": "prism", "spawn": "left", "requires": "violet", "blocked": "The way east is still grey.\nBring all of this place's resonant objects home first."}},
     "spawns": {"default": [40, 200], "left": [40, 200], "right": [2200, 170]},
     "objects": [
       {"type": "tree", "x": 50, "h": 200, "branches": [[-30, 70, 30], [0, 120, 40], [-34, 170, 34]]},
@@ -256,7 +256,8 @@
       {"type": "poles", "x1": 1640, "x2": 1860, "h": 150, "wires": [142, 118]},
       {"type": "house", "x": 1890, "w": 100, "h": 200, "chimney": true, "cat": true},
       {"type": "pillar", "x": 2080, "h": 300},
-      {"type": "tree", "x": 2190, "h": 170, "branches": [[-30, 60, 30], [0, 110, 40]]}
+      {"type": "tree", "x": 2190, "h": 170, "branches": [[-30, 60, 30], [0, 110, 40]]},
+      {"type": "sign", "x": 2210, "up": 20, "text": "The Prism >"}
     ],
     "items": [
       {"id": "violet_lens", "x": 905, "up": 298},
@@ -277,6 +278,66 @@
       {"type": "owl", "x": 180, "up": 184},
       {"type": "owl", "x": 1440, "up": 204},
       {"type": "owl", "x": 1960, "up": 206}
+    ]
+  },
+  {
+    "id": "prism",
+    "name": "The Prism",
+    "width": 2560,
+    "height": 360,
+    "groundY": 348,
+    "dayTimer": true,
+    "ground": "street",
+    "exits": {"left": {"to": "duskmere", "spawn": "right"}},
+    "spawns": {"default": [40, 200], "left": [40, 200], "right": [2520, 170]},
+    "objects": [
+      {"type": "tree", "x": 40, "h": 190, "branches": [[-30, 60, 30], [0, 110, 40], [-34, 160, 34]]},
+      {"type": "carLane"},
+      {"type": "house", "x": 140, "w": 110, "h": 130, "timber": true, "chimney": true, "cat": true, "dormers": [30]},
+      {"type": "poles", "x1": 280, "x2": 480, "h": 130, "wires": [122, 98]},
+      {"type": "house", "x": 500, "w": 90, "h": 200, "chimney": true, "cat": true},
+      {"type": "lantern", "x": 620, "up": 160},
+      {"type": "lantern", "x": 660, "up": 190},
+      {"type": "pillar", "x": 740, "h": 260},
+      {"type": "gust", "x": 780, "up": 230, "w": 220, "h": 80, "dir": -1},
+      {"type": "house", "x": 820, "w": 130, "h": 150, "timber": true, "chimney": true, "balcony": {"dx": 80, "up": 70, "w": 36}},
+      {"type": "tree", "x": 1030, "h": 240, "branches": [[-34, 80, 34], [0, 140, 44], [-40, 200, 40]]},
+      {"type": "pillar", "x": 1140, "h": 300},
+      {"type": "house", "x": 1210, "w": 100, "h": 240, "chimney": true, "cat": true},
+      {"type": "poles", "x1": 1340, "x2": 1560, "h": 150, "wires": [142, 116]},
+      {"type": "gust", "x": 1400, "up": 260, "w": 200, "h": 70, "dir": 1},
+      {"type": "house", "x": 1580, "w": 140, "h": 120, "timber": true, "cat": true, "dormers": [30, 100]},
+      {"type": "pillar", "x": 1780, "h": 280},
+      {"type": "house", "x": 1850, "w": 90, "h": 190, "chimney": true},
+      {"type": "lantern", "x": 1970, "up": 200},
+      {"type": "tree", "x": 2060, "h": 260, "branches": [[-34, 90, 34], [0, 150, 44], [-40, 220, 40]]},
+      {"type": "house", "x": 2150, "w": 120, "h": 160, "chimney": true, "cat": true, "balcony": {"dx": 20, "up": 80, "w": 36}},
+      {"type": "pillar", "x": 2380, "h": 320},
+      {"type": "perch", "x": 2460, "up": 120, "w": 30, "kind": "branch", "post": true}
+    ],
+    "items": [
+      {"id": "shard_green", "x": 745, "up": 268},
+      {"id": "shard_red", "x": 1145, "up": 308},
+      {"id": "shard_gold", "x": 1240, "up": 246},
+      {"id": "shard_grey", "x": 2045, "up": 222},
+      {"id": "shard_violet", "x": 2385, "up": 328},
+      {"id": "blue_marble", "x": 1660, "up": 126},
+      {"id": "tin_ring", "x": 400, "up": 122},
+      {"id": "tiny_bell", "x": 1450, "up": 142},
+      {"id": "copper_coin", "x": 2210, "up": 166},
+      {"id": "pewter_spoon", "x": 900, "up": 156}
+    ],
+    "hazards": [
+      {"type": "sparks", "x": 230, "up": 152, "every": 5},
+      {"type": "sparks", "x": 570, "up": 222, "every": 4.5},
+      {"type": "sparks", "x": 1290, "up": 262, "every": 5},
+      {"type": "sparks", "x": 1920, "up": 212, "every": 4},
+      {"type": "farmer", "x1": 1600, "x2": 1760},
+      {"type": "slate", "x": 822, "up": 152},
+      {"type": "slate", "x": 1582, "up": 122},
+      {"type": "slate", "x": 2152, "up": 162},
+      {"type": "owl", "x": 1780, "up": 284},
+      {"type": "owl", "x": 740, "up": 264}
     ]
   },
   {

@@ -9,13 +9,21 @@ export interface Hazard {
   hits(box: Box): { x: number } | null;
 }
 
-/** Patrols a rooftop. Hurries toward the crow if it lands on the same roof. */
+/**
+ * Patrols a rooftop. If the crow lands on the same roof it creeps closer,
+ * crouches and wiggles, then pounces in an arc. A swipe sends it off to groom.
+ */
 export class Cat implements Hazard {
   private x: number;
+  private yOff = 0;          // height above the roof while leaping (negative is up)
+  private vx = 0;
+  private vy = 0;
   private dir = 1;
   private rest = 0;
-  private sprite: Phaser.GameObjects.Sprite;
+  private crouch = 0;
+  private leaping = false;
   private walked = 0;
+  private sprite: Phaser.GameObjects.Sprite;
 
   constructor(scene: Phaser.Scene, private roof: Perch) {
     this.x = roof.x + roof.w / 2;
@@ -23,28 +31,51 @@ export class Cat implements Hazard {
   }
 
   update(dt: number, crow: { x: number; y: number; perch: Perch | null }) {
-    this.rest = Math.max(0, this.rest - dt);
     const min = this.roof.x + 8, max = this.roof.x + this.roof.w - 8;
-    let speed = 18;
-    const stalking = this.rest === 0 && crow.perch === this.roof;
-    if (stalking) {
-      this.dir = Math.sign(crow.x - this.x) || this.dir;
-      speed = 62;
-    } else if (this.rest > 0) {
-      speed = 0;
+    let frame = 0;
+    if (this.leaping) {
+      this.vy += 420 * dt;
+      this.x += this.vx * dt;
+      this.yOff += this.vy * dt;
+      if (this.yOff >= 0) { this.yOff = 0; this.leaping = false; this.rest = Math.max(this.rest, 1.2); }
+      frame = 4;
+    } else if (this.crouch > 0) {
+      this.crouch -= dt;
+      frame = 3;
+      // The wiggle before the leap.
+      this.sprite.x = Math.round(this.x) + (Math.floor(this.crouch * 20) % 2);
+      if (this.crouch <= 0) {
+        this.leaping = true;
+        this.vy = -110;
+        this.vx = Phaser.Math.Clamp((crow.x - this.x) / 0.5, -100, 100);
+        this.dir = Math.sign(this.vx) || this.dir;
+      }
+    } else {
+      this.rest = Math.max(0, this.rest - dt);
+      let speed = 18;
+      const stalking = this.rest === 0 && crow.perch === this.roof;
+      if (stalking) {
+        this.dir = Math.sign(crow.x - this.x) || this.dir;
+        speed = 30;
+        if (Math.abs(crow.x - this.x) < 34) { this.crouch = 0.5; speed = 0; }
+      } else if (this.rest > 0) {
+        speed = 0;
+      }
+      this.x += this.dir * speed * dt;
+      this.walked += speed * dt;
+      frame = speed === 0 ? (this.crouch > 0 ? 3 : 2) : Math.floor(this.walked / 4) % 2;
     }
-    this.x += this.dir * speed * dt;
-    this.walked += speed * dt;
-    this.sprite.setFrame(speed === 0 ? 2 : Math.floor(this.walked / 4) % 2);
-    if (this.x < min) { this.x = min; this.dir = 1; }
-    if (this.x > max) { this.x = max; this.dir = -1; }
+    if (this.x < min) { this.x = min; this.dir = 1; this.vx = Math.abs(this.vx) * 0.3; }
+    if (this.x > max) { this.x = max; this.dir = -1; this.vx = -Math.abs(this.vx) * 0.3; }
     // The cat sprite faces left by default.
-    this.sprite.setPosition(Math.round(this.x), this.roof.y).setFlipX(this.dir > 0);
+    this.sprite.setFrame(frame).setFlipX(this.dir > 0).setY(Math.round(this.roof.y + this.yOff));
+    if (this.crouch <= 0) this.sprite.x = Math.round(this.x);
   }
 
   hits(box: Box) {
-    if (this.rest > 0) return null;
-    if (!overlap(box, { x: this.x - 6, y: this.roof.y - 8, w: 12, h: 8 })) return null;
+    if (this.rest > 0 || this.crouch > 0) return null;
+    const top = this.roof.y + this.yOff;
+    if (!overlap(box, { x: this.x - 7, y: top - 8, w: 14, h: 8 })) return null;
     this.rest = 2.5; // sits and grooms after a swipe
     return { x: this.x };
   }

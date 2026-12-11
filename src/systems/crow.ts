@@ -186,6 +186,7 @@ export class Crow {
     this.vy = 0;
     this.vx = 0;
     this.gliding = false;
+    this.landAnim = 0.14;
   }
 
   /** Cozy hit: knock the crow down a level. Used by hazards in later steps. */
@@ -211,8 +212,12 @@ export class Crow {
   get hitbox() { return { x: this.x - 5, y: this.y - 11, w: 10, h: 9 }; }
 
   private animTimer = 0;
+  private landAnim = 0;
+  private blinkIn = 3;
+  // Frames: 0-2 flap cycle, 3 perched, 4 glide, 5-6 walk, 7 landing flare, 8 blink.
   private animate(dt: number) {
     let frame = 3;
+    this.landAnim = Math.max(0, this.landAnim - dt);
     if (!this.perch) {
       if (this.flapAnim > 0) {
         this.animTimer += dt;
@@ -222,8 +227,15 @@ export class Crow {
       } else {
         frame = this.vy < 0 ? 0 : 2;
       }
+    } else if (this.landAnim > 0) {
+      frame = 7;
+    } else if (this.vx !== 0) {
+      this.animTimer += dt;
+      frame = Math.floor(this.animTimer / 0.1) % 2 ? 6 : 5;
     } else {
       this.animTimer = 0;
+      this.blinkIn -= dt;
+      if (this.blinkIn < 0) { frame = 8; if (this.blinkIn < -0.12) this.blinkIn = 2.5 + Math.random() * 3; }
     }
     for (const l of this.layers) { l.setFrame(frame); l.setFlipX(this.facing < 0); }
   }

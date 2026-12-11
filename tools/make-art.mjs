@@ -2,9 +2,9 @@
 // Run: npm run art   (the PNGs are committed, so this is only needed after edits)
 import { car, cat, crow, fx, items } from './art/characters.mjs';
 import { font } from './art/font.mjs';
-import { backgrounds, ground, props, roofs, trees, walls, windowsAndDoors } from './art/world.mjs';
+import { backgrounds, ground, houseDetails, props, roofs, trees, walls, windowsAndDoors } from './art/world.mjs';
 
 crow(); items(); cat(); car(); fx();
-walls(); windowsAndDoors(); roofs(); trees(); props(); ground(); backgrounds();
+walls(); windowsAndDoors(); houseDetails(); roofs(); trees(); props(); ground(); backgrounds();
 font();
 console.log('art written to public/assets');

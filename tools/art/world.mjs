@@ -364,3 +364,77 @@ export function backgrounds() {
   near('bg-near-town.png', true);
   near('bg-near-hills.png', false);
 }
+
+// ---------- House details ----------
+export function houseDetails() {
+  // Shutter (one side of a window).
+  const sh = new Img(4, 12);
+  sh.rect(0, 0, 4, 12, '#2a1c18');
+  sh.rect(1, 1, 2, 10, '#5a7a5a');
+  for (let y = 2; y < 11; y += 2) sh.rect(1, y, 2, 1, '#3e5a40');
+  sh.save('shutter.png');
+
+  // Window box with flowers (red, gold and violet petals wait for their bands).
+  const wb = new Img(12, 6);
+  wb.grid(0, 0, [
+    '.r.g..v.r.g.',
+    'rlgllvllrlgl',
+    '.ll.ll.ll.l.',
+    'oooooooooooo',
+    'owwwwwwwwwwo',
+    'oooooooooooo',
+  ], { r: '#d04a4a', g: '#e8c040', v: '#9a6ad0', l: '#4a8c3e', o: '#2a1c18', w: '#946038' });
+  wb.save('windowbox.png');
+
+  // Eave bracket under roof overhangs.
+  const br = new Img(4, 4);
+  br.grid(0, 0, ['oooo', 'oww.', 'ow..', 'o...'], { o: '#2a1c18', w: '#6e4630' });
+  br.save('bracket.png');
+
+  // Balcony railing (tiles horizontally) with floor plank.
+  const bal = new Img(16, 9);
+  bal.rect(0, 0, 16, 2, '#6e4630'); bal.rect(0, 0, 16, 1, '#946038');
+  for (let x = 1; x < 16; x += 4) bal.rect(x, 2, 1, 5, '#4a2e22');
+  bal.rect(0, 7, 16, 2, '#4a2e22'); bal.rect(0, 7, 16, 1, '#6e4630');
+  bal.save('balcony.png');
+
+  // Dormer window that sits on a roof.
+  const d = new Img(18, 16);
+  d.grid(0, 0, [
+    '........oo........',
+    '......oorroo......',
+    '....oorrrrrroo....',
+    '..oorrrrrrrrrroo..',
+    'oorrrrrrrrrrrrrroo',
+    '.oooooooooooooooo.',
+    '..owwwwwwwwwwwwo..',
+    '..owoooooooooowo..',
+    '..owogghgggggowo..',
+    '..owoghggggggowo..',
+    '..owoggggggggowo..',
+    '..owoooooooooowo..',
+    '..owwwwwwwwwwwwo..',
+    '..oooooooooooooo..',
+    '..................',
+    '..................',
+  ], { o: '#2a1c18', r: '#9a3e32', w: '#d4c4a0', g: '#2e3c60', h: '#7aa0d0' });
+  d.save('dormer.png');
+
+  // Striped awning (tiles horizontally); red and cream.
+  const aw = new Img(16, 7);
+  for (let x = 0; x < 16; x++) {
+    const c = Math.floor(x / 4) % 2 ? '#e8dcbc' : '#b04034';
+    aw.rect(x, 0, 1, 5, c);
+    if (x % 4 === 1 || x % 4 === 2) aw.px(x, 5, c);
+  }
+  aw.rect(0, 0, 16, 1, '#6a2a26');
+  aw.save('awning.png');
+
+  // Stone ledge (cornice) and corner quoin.
+  const ledge = new Img(16, 4);
+  ledge.rect(0, 0, 16, 4, '#4a5468'); ledge.rect(0, 0, 16, 1, '#b4c0d4'); ledge.rect(0, 1, 16, 2, '#8e9cb4');
+  ledge.save('ledge.png');
+  const q = new Img(6, 8);
+  q.rect(0, 0, 6, 8, '#4a5468'); q.rect(0, 0, 6, 3, '#a4b2ca'); q.rect(0, 4, 4, 3, '#8e9cb4');
+  q.save('quoin.png');
+}

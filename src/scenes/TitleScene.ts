@@ -4,7 +4,8 @@ import { makeCrowView } from '../systems/crow';
 import { firstCrow, hatchling, lookFor } from '../systems/lineage';
 import { clearSave, hasSave, loadGame } from '../systems/save';
 import { sfx } from '../systems/sfx';
-import { SEASONS, state } from '../systems/state';
+import { BANDS, bandLevel, SEASONS, state } from '../systems/state';
+import { RestorePipeline } from '../systems/restorePipeline';
 import { txt } from '../systems/text';
 
 
@@ -64,6 +65,19 @@ export class TitleScene extends Phaser.Scene {
       else if (['Space', 'Enter', 'KeyE'].includes(e.code)) this.choose();
     });
     this.cameras.main.fadeIn(400);
+    this.applyColor();
+  }
+
+  /** The title shows the world as your lineage has restored it: grey at first. */
+  private applyColor() {
+    if (this.renderer.type !== Phaser.WEBGL) return;
+    const cam = this.cameras.main;
+    cam.resetPostPipeline();
+    cam.setPostPipeline('Restore');
+    const fx = cam.getPostPipeline('Restore') as RestorePipeline;
+    for (const b of BANDS) fx.levels[b.id] = bandLevel(b.id);
+    fx.silver = bandLevel('grey') >= 1 ? 1 : 0;
+    fx.slow = 0;
   }
 
   private refresh() {

@@ -7,7 +7,7 @@ import { Img } from './lib.mjs';
 //  P patch spot (highlight + patch layer), C crest (crest layer only).
 // The body layer is greyscale so the game can tint it per hatchling
 // (multiply): black crows get a dark tint, the albino a near-white one.
-// Frames: 0 wings up, 1 mid, 2 down, 3 perched, 4 glide.
+// Frames: 0 wings up, 1 mid, 2 down, 3 perched, 4 glide (5 to 8 are built below).
 const CROW = [
   [
     '................',
@@ -101,6 +101,14 @@ const CROW = [
   ],
 ];
 
+// Extra frames derived from the perched pose:
+//  5 walk (stride), 6 walk (hop, body up 1px), 7 landing flare (wings up, legs reaching), 8 blink.
+const PERCH = CROW[3];
+CROW.push([...PERCH.slice(0, 14), '.....O...O......', '....OO...OO.....']);
+CROW.push([...PERCH.slice(1), '................']);
+CROW.push([...CROW[0].slice(0, 12), '......O.O.......', '.....O..O.......', '....OO.OO.......', '................']);
+CROW.push(PERCH.map(r => r.replace('E', 'B')));
+
 const BODY = { O: '#505050', B: '#c0c0c0', H: '#f4f4f4', k: '#808080', E: '#c0c0c0', T: '#c0c0c0', S: '#c0c0c0', P: '#f4f4f4' };
 const W = '#ffffff';
 const LAYERS = {
@@ -189,8 +197,33 @@ export function cat() {
       '..oabcccbbbaao..',
       '...oooooooooo...',
     ],
+    // 3: crouch (about to pounce), 4: leap
+    [
+      '................',
+      '................',
+      '..............o.',
+      '.o.o.........oa.',
+      '.oao........oa..',
+      'oaeaooooooooao..',
+      'nabbabbbbbbbbao.',
+      '.oabcccccccccbo.',
+      '..oo.oo..oo.oo..',
+      '................',
+    ],
+    [
+      '................',
+      'o.o.............',
+      'oao.............',
+      'aeaoooooooooo...',
+      'abbabbbbbbbbbaoo',
+      'oaabcccccccbao.o',
+      '.oo.........oo..',
+      'oo...........oo.',
+      '................',
+      '................',
+    ],
   ];
-  const img = new Img(48, 10);
+  const img = new Img(16 * frames.length, 10);
   frames.forEach((f, i) => img.grid(i * 16, 0, f, pal));
   img.save('cat.png');
 }

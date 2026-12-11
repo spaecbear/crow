@@ -108,30 +108,74 @@ export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
       }
       case 'house': {
         const { x, w, h } = o;
-        tile(x, G - h, w, h, o.timber ? 'wall-plaster' : 'wall-stone', 10);
-        line(x - 1, G - h, 1, h, OUT, 10);
-        line(x + w, G - h, 1, h, OUT, 10);
+        const midY = Math.round(G - h * 0.55);
         if (o.timber) {
+          // Jettied: the upper floor overhangs the street a little.
+          const jet = h >= 100 ? 3 : 0;
+          tile(x - jet, G - h, w + jet * 2, midY - (G - h), 'wall-plaster', 10);
+          tile(x, midY, w, G - midY, 'wall-plaster', 10);
+          line(x - jet - 1, G - h, 1, midY - (G - h), OUT, 10);
+          line(x + w + jet, G - h, 1, midY - (G - h), OUT, 10);
+          line(x - 1, midY, 1, G - midY, OUT, 10);
+          line(x + w, midY, 1, G - midY, OUT, 10);
           for (let bx = x; bx <= x + w - 3; bx += 26) tile(bx, G - h, 3, h, 'beam-v', 11);
           tile(x + w - 3, G - h, 3, h, 'beam-v', 11);
-          tile(x, Math.round(G - h * 0.55), w, 3, 'beam-h', 11);
-          tile(x, G - h + 2, w, 3, 'beam-h', 11);
+          tile(x - jet, midY, w + jet * 2, 3, 'beam-h', 11);
+          tile(x - jet, G - h + 2, w + jet * 2, 3, 'beam-h', 11);
+          if (jet) {
+            line(x, midY + 3, w, 2, 0x000000, 11).setAlpha(0.25); // shadow under the jetty
+            img(x + 2, midY + 3, 'bracket', 11, 0, 0);
+            img(x + w - 2, midY + 3, 'bracket', 11, 1, 0).setFlipX(true);
+          }
+        } else {
+          tile(x, G - h, w, h, 'wall-stone', 10);
+          line(x - 1, G - h, 1, h, OUT, 10);
+          line(x + w, G - h, 1, h, OUT, 10);
+          tile(x - 2, Math.round(G - h * 0.5), w + 4, 4, 'ledge', 11);
+          for (let qy = G - h + 4, i = 0; qy < G - 8; qy += 9, i++) {
+            img(x + (i % 2 ? 0 : 1), qy, 'quoin', 11, 0, 0);
+            img(x + w - (i % 2 ? 0 : 1), qy, 'quoin', 11, 1, 0).setFlipX(true);
+          }
         }
         const door = o.label === 'tavern' || w >= 100;
+        const doorX = x + w / 2;
+        let wi = 0;
         for (let wx = x + 14; wx < x + w - 10; wx += 22)
           for (let wy = G - h + 16; wy < G - 18; wy += 26) {
-            if (door && Math.abs(wx - (x + w / 2)) < 12 && wy > G - 34) continue;
+            if (door && Math.abs(wx - doorX) < 12 && wy > G - 34) continue;
+            if (Math.abs(wy - midY) < 8 || Math.abs(wy - (G - h * 0.5)) < 8) continue;
             img(wx, wy, 'window', 12);
+            if (o.timber) {
+              img(wx - 7, wy - 1, 'shutter', 12);
+              img(wx + 7, wy - 1, 'shutter', 12).setFlipX(true);
+            }
+            if ((wi++ + Math.floor(x / 10)) % 3 === 0) img(wx, wy + 6, 'windowbox', 13, 0.5, 0);
           }
-        if (door) img(x + w / 2, G, 'door', 12, 0.5, 1);
+        if (door) img(doorX, G, 'door', 12, 0.5, 1);
         if (o.label === 'tavern') {
+          tile(doorX - 14, G - 27, 28, 7, 'awning', 13);
           tile(x - 10, Math.round(G - h * 0.5) - 3, 12, 2, 'beam-h', 12);
           img(x - 10, Math.round(G - h * 0.5) - 1, 'sign-tavern', 12, 0.5, 0);
         }
+        // Roof with overhanging eaves on little brackets.
         tile(x - 4, G - h - 6, w + 8, 8, o.timber ? 'roof-red' : 'roof-slate', 13);
         line(x - 4, G - h + 2, w + 8, 1, OUT, 13);
+        for (let bx = x; bx < x + w - 2; bx += 16) img(bx, G - h + 3, 'bracket', 13, 0, 0);
         const roof = perch(x - 4, G - h - 6, w + 8, 'roof');
         if (o.cat) out.catRoofs.push(roof);
+        for (const dx of (o.dormers ?? []) as number[]) {
+          const top = G - h - 6 - 13;
+          img(x + dx, top, 'dormer', 12, 0.5, 0);
+          perch(x + dx - 5, top + 2, 10, 'roof');
+        }
+        if (o.balcony) {
+          const by = G - o.balcony.up, bx = x + o.balcony.dx, bw = o.balcony.w;
+          tile(bx, by, bw, 9, 'balcony', 13);
+          line(bx - 1, by, 1, 9, OUT, 13); line(bx + bw, by, 1, 9, OUT, 13);
+          img(bx + 2, by + 9, 'bracket', 13, 0, 0);
+          img(bx + bw - 2, by + 9, 'bracket', 13, 1, 0).setFlipX(true);
+          perch(bx, by, bw, 'branch');
+        }
         if (o.chimney) {
           const cx = x + w - 20;
           img(cx, G - h - 22, 'chimney', 12, 0.5, 0);

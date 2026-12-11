@@ -52,6 +52,11 @@ All flight numbers are in `src/config.ts` (`FLIGHT`, `ZONES`, `CAMERA`), along w
 
 ## Art
 
+- Crow sheet frames: 0-2 flap, 3 perched, 4 glide, 5-6 walk, 7 landing flare, 8 blink.
+- Cat frames: 0-1 walk, 2 sit, 3 crouch, 4 leap. Cats stalk a crow on their roof, crouch, then pounce.
+- House options in `regions.json`: `"dormers": [dx, ...]` and `"balcony": {"dx", "up", "w"}`. Both are extra landing spots.
+- The title screen's color follows the bands you have restored; a new lineage starts grey.
+
 All art is real PNG files in `public/assets/`, so an artist can open and replace any of them. They are drawn pixel by pixel by `tools/make-art.mjs` (definitions in `tools/art/`: `characters.mjs` for the crow, items, cat and car; `world.mjs` for tiles, props and backgrounds; `font.mjs` for the 5x7 pixel font). After editing a definition, run:
 
 ```bash

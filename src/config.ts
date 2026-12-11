@@ -43,3 +43,9 @@ export const SLOW_TIME = {
   worldScale: 0.3,         // world speed while active (the crow keeps full speed)
   cooldown: 10,
 };
+
+// Day loop: collect items for points; enough points reveal the next resonant object.
+export const SCORE = {
+  value: { common: 1, uncommon: 2, rare: 4, resonant: 0 } as Record<string, number>,
+  keepAtDusk: 0.5,   // share of points carried into the next day
+};

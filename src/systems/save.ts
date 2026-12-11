@@ -19,6 +19,9 @@ export interface SaveV1 {
   crow: CrowData;
   lineage: LineageEntry[];
   clutch: CrowData[] | null;
+  points: number;
+  bag: string[];
+  revealed: string[];
 }
 
 const itemIds = new Set((itemsData as { id: string }[]).map(i => i.id));
@@ -56,6 +59,9 @@ export function migrate(raw: any): SaveV1 | null {
     day: Math.max(1, num(d.day, 1)),
     season: Math.max(1, num(d.season, 1)),
     crow: cleanCrow(d.crow),
+    points: Math.max(0, num(d.points, 0)),
+    bag: Array.isArray(d.bag) ? d.bag.filter((i: string) => itemIds.has(i)) : [],
+    revealed: Array.isArray(d.revealed) ? [...new Set<string>(d.revealed.filter((i: string) => itemIds.has(i)))] : [],
     lineage: Array.isArray(d.lineage)
       ? d.lineage.map((l: any) => ({ ...cleanCrow(l), bestFind: itemIds.has(l?.bestFind) ? l.bestFind : null }))
           .map(({ found: _f, ...rest }: CrowData & { bestFind: string | null }) => rest)
@@ -69,6 +75,7 @@ export function saveGame() {
     version: 1, savedAt: Date.now(),
     shelf: state.shelf, carried: state.carried, dayT: state.dayT, day: state.day, season: state.season,
     crow: state.crow, lineage: state.lineage, clutch: state.clutch,
+    points: state.points, bag: state.bag, revealed: state.revealed,
   };
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* private mode or storage full: play on */ }
 }
@@ -78,7 +85,7 @@ export function loadGame(): boolean {
   try { raw = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { return false; }
   const d = migrate(raw);
   if (!d) return false;
-  Object.assign(state, { shelf: d.shelf, carried: d.carried, dayT: d.dayT, day: d.day, season: d.season, crow: d.crow, lineage: d.lineage, clutch: d.clutch });
+  Object.assign(state, { shelf: d.shelf, carried: d.carried, dayT: d.dayT, day: d.day, season: d.season, crow: d.crow, lineage: d.lineage, clutch: d.clutch, points: d.points, bag: d.bag, revealed: d.revealed });
   return true;
 }
 

@@ -95,7 +95,7 @@ export class TitleScene extends Phaser.Scene {
       return;
     }
     clearSave();
-    Object.assign(state, { shelf: [], carried: null, dayT: 0, day: 1, season: 1, lineage: [], clutch: null, crow: firstCrow(), pendingToast: null });
+    Object.assign(state, { shelf: [], carried: null, dayT: 0, day: 1, season: 1, lineage: [], clutch: null, crow: firstCrow(), pendingToast: null, points: 0, bag: [], revealed: [] });
     this.start();
   }
 

@@ -57,7 +57,7 @@ export class ClutchPanel {
     const e = this.eggs[this.sel], h = hatchling(e.type);
     this.name.setText(`${e.name}, ${h.name}`);
     const look = e.mutation ? `${h.look}. ${MUTATION_TEXT[e.mutation]}.` : `${h.look}.`;
-    this.info.setText(`${look}\n${h.ability}.\nLives ${h.lifespan} seasons.`);
+    this.info.setText(`${look}\n${h.ability}.\nLives ${h.lifespan} seasons, ${h.dayLength}s days.`);
   }
 
   left() { this.sel = (this.sel + 2) % 3; this.refresh(); }

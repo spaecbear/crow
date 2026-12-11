@@ -7,7 +7,7 @@ export interface RegionObject { type: string; [k: string]: any }
 export interface ItemSpawn { id: string; x: number; up: number }
 export interface Region {
   id: string; name: string; width: number; height: number; groundY: number;
-  dayTimer: boolean; dayLengthSec?: number; ground: 'grass' | 'street';
+  dayTimer: boolean; dayLengthSec?: number; pointsToReveal?: number; ground: 'grass' | 'street';
   exits: { left?: { to: string; spawn: string }; right?: { to: string; spawn: string } };
   spawns: Record<string, [number, number]>;
   objects: RegionObject[];

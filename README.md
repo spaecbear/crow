@@ -50,6 +50,14 @@ Stamina refills only while perched. Walking off a perch gives 100 ms of coyote t
 
 All flight numbers are in `src/config.ts` (`FLIGHT`, `ZONES`, `CAMERA`), along with `SLOW_TIME`. Slow-time length per crow is `slowTime` in `hatchlings.json`. The flight code is `src/systems/crow.ts`.
 
+## The day loop
+
+- Each day lasts `dayLength` seconds, set per crow type in `hatchlings.json`: a common crow gets 60s, rarer crows get more.
+- Picking up a common find scores points right away: common 1, uncommon 2, rare 4 (`SCORE` in `src/config.ts`).
+- When you reach a region's `pointsToReveal` (Ashspire: 8), those points are spent and the next hidden resonant object appears with a hum. Carry it home to the nest: only resonant objects restore color, and that color unlocks new crow types in later clutches.
+- A cat or car hit drops the resonant object you carry, or else your last find and its points.
+- At dusk half your points carry over (`keepAtDusk`), and the finds go back to their spots for the next day.
+
 ## Art
 
 - Crow sheet frames: 0-2 flap, 3 perched, 4 glide, 5-6 walk, 7 landing flare, 8 blink.

@@ -11,6 +11,9 @@ export const state = {
   season: 1,                    // 1..lifespan of the current crow; each completed run is a season
   crow: null as unknown as import('./lineage').CrowData,
   lineage: [] as import('./lineage').LineageEntry[],   // retired crows, oldest first
+  points: 0,                    // today's points; part of them carry over at dusk
+  bag: [] as string[],          // common finds collected this day (lost on a hit, returned at dusk)
+  revealed: [] as string[],     // resonant objects that have appeared
   clutch: null as import('./lineage').CrowData[] | null, // eggs waiting to be chosen
 };
 

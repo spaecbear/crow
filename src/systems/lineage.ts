@@ -5,7 +5,7 @@ import { bandFull, BandId } from './state';
 
 export interface HatchlingDef {
   tier: number; id: string; name: string; requires: BandId[]; chance: number;
-  ability: string; look: string; lifespan: number; slowTime: number;
+  ability: string; look: string; lifespan: number; dayLength: number; slowTime: number;
   colors: { body: string; eyes: string; tips: string | null; sheen: string | null };
 }
 export const HATCHLINGS = hatchlingsData as HatchlingDef[];

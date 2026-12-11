@@ -23,7 +23,7 @@
     "id": "ashspire",
     "name": "Ashspire",
     "width": 1920, "height": 360, "groundY": 348,
-    "dayTimer": true, "dayLengthSec": 240,
+    "dayTimer": true, "pointsToReveal": 8,
     "ground": "street",
     "exits": { "left": { "to": "home", "spawn": "right" } },
     "spawns": { "default": [40, 228], "left": [40, 228] },

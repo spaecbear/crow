@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CAMERA, FLIGHT, GAME_H, GAME_W, SLOW_TIME } from '../config';
+import { SCORE, CAMERA, FLIGHT, GAME_H, GAME_W, SLOW_TIME } from '../config';
 import itemsData from '../data/items.json';
 import regionsData from '../data/regions.json';
 import { Crow, Perch, Zone } from '../systems/crow';
@@ -104,6 +104,7 @@ export class LevelScene extends Phaser.Scene {
   private staminaBar!: Phaser.GameObjects.Rectangle;
   private carrySlot!: Phaser.GameObjects.Image;
   private sun?: Phaser.GameObjects.Arc;
+  private pointsText!: Phaser.GameObjects.BitmapText;
   private dayText!: Phaser.GameObjects.BitmapText;
   private toastText!: Phaser.GameObjects.BitmapText;
   private grabHint!: Phaser.GameObjects.BitmapText;
@@ -149,12 +150,10 @@ export class LevelScene extends Phaser.Scene {
 
     // Items not yet on the shelf (or in the beak) wait at their spawn points.
     for (const s of r.items) {
-      if (state.shelf.includes(s.id) || state.carried === s.id) continue;
-      const y = r.groundY - s.up;
-      const p = new Pickup(this, s.id, s.x, y);
-      const under = perchBelow(this.perches, s.x, y);
-      if (under) { p.y = under.y; p.resting = under; }
-      this.pickups.push(p);
+      if (state.carried === s.id || state.bag.includes(s.id)) continue;
+      // Resonant objects stay hidden until enough points reveal them.
+      if (itemDef(s.id).rarity === 'resonant' && (state.shelf.includes(s.id) || !state.revealed.includes(s.id))) continue;
+      this.spawnItem(s.id, s.x, s.up);
     }
     this.refreshShelfDisplay();
 
@@ -214,6 +213,7 @@ export class LevelScene extends Phaser.Scene {
       hud(this.add.rectangle(GAME_W - 70 + 64 * 0.88, 7, 64 * 0.12, 4, 0x5e5468, 0.8).setOrigin(0), 901);
       this.sun = hud(this.add.circle(GAME_W - 70, 9, 3, 0xfff4d0), 902);
     }
+    this.pointsText = hud(txt(this, 88, 4, '').setVisible(!!this.target()));
     this.dayText = hud(txt(this, GAME_W - 6, this.region.dayTimer ? 14 : 4, '').setOrigin(1, 0));
 
     this.toastText = hud(txt(this, GAME_W / 2, GAME_H - 30, '', { maxWidth: 270, center: true }).setOrigin(0.5, 1).setAlpha(0), 905);
@@ -253,6 +253,7 @@ export class LevelScene extends Phaser.Scene {
     this.staminaBar.fillColor = s < FLIGHT.flapStaminaCost / FLIGHT.staminaMax ? 0xd06050 : 0xf2f2f2;
     if (state.carried) this.carrySlot.setTexture(`item-${state.carried}`).setVisible(true);
     else this.carrySlot.setVisible(false);
+    this.pointsText.setText(`${state.points}/${this.target()} pts`);
     if (this.sun) this.sun.x = GAME_W - 70 + 64 * state.dayT;
     this.dayText.setText(`${this.seasonName()}  ${state.crow.name}`);
     const steps = bandSteps('grey');
@@ -332,9 +333,36 @@ export class LevelScene extends Phaser.Scene {
   }
 
   // ---------- Items ----------
+  private spawnItem(id: string, x: number, up: number) {
+    const y = this.region.groundY - up;
+    const p = new Pickup(this, id, x, y);
+    const under = perchBelow(this.perches, x, y);
+    if (under) { p.y = under.y; p.resting = under; }
+    this.pickups.push(p);
+    return p;
+  }
+
+  private target() { return this.region.pointsToReveal ?? 0; }
+
+  /** Enough points reveal the region's next hidden resonant object. */
+  private checkReveal() {
+    const t = this.target();
+    if (!t || state.points < t) return;
+    const next = this.region.items.find(s => itemDef(s.id).rarity === 'resonant' && !state.revealed.includes(s.id) && !state.shelf.includes(s.id));
+    if (!next) return;
+    state.points -= t;
+    state.revealed.push(next.id);
+    const p = this.spawnItem(next.id, next.x, next.up);
+    this.time.delayedCall(400, () => sfx.hum());
+    const dir = p.x < this.crow.x ? 'west' : 'east';
+    this.toast(`Something hums, off to the ${dir}.\nA resonant thing has woken.`, 4000);
+    saveGame();
+  }
+
   private nearestPickup() {
     let best: Pickup | null = null, bd = GRAB_RANGE;
     for (const p of this.pickups) {
+      if (state.carried && itemDef(p.id).rarity === 'resonant') continue;
       const d = Phaser.Math.Distance.Between(this.crow.x, this.crow.y - 4, p.x, p.y - 4);
       if (d < bd) { bd = d; best = p; }
     }
@@ -342,12 +370,36 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private grab(p: Pickup) {
-    state.carried = p.id;
     sfx.pickup();
     p.destroy();
     this.pickups = this.pickups.filter(q => q !== p);
     const d = itemDef(p.id);
-    this.toast(`${d.name}\n${d.flavor}`);
+    if (d.rarity === 'resonant') {
+      state.carried = p.id;
+      this.toast(`${d.name}\n${d.flavor}\nCarry it home to the nest.`);
+      return;
+    }
+    // Common finds go in the bag and count as points right away.
+    const v = SCORE.value[d.rarity] ?? 1;
+    state.bag.push(p.id);
+    state.points += v;
+    if (!state.shelf.includes(p.id)) state.shelf.push(p.id), this.refreshShelfDisplay();
+    if (!state.crow.found.includes(p.id)) state.crow.found.push(p.id);
+    this.toast(`${d.name}  +${v}`, 1200);
+    this.checkReveal();
+  }
+
+  /** A hit costs the carried resonant object, or else the last find in the bag. */
+  private loseSomething(vx: number) {
+    if (state.carried) return this.dropCarried(vx);
+    const id = state.bag.pop();
+    if (!id) return;
+    state.points = Math.max(0, state.points - (SCORE.value[itemDef(id).rarity] ?? 1));
+    const p = new Pickup(this, id, this.crow.x, this.crow.y - 4);
+    p.vx = vx; p.vy = -50;
+    this.pickups.push(p);
+    sfx.drop();
+    this.toast(`Dropped the ${itemDef(id).name.toLowerCase()}.`, 1200);
   }
 
   private dropCarried(vx = 0) {
@@ -477,6 +529,9 @@ export class LevelScene extends Phaser.Scene {
     if (this.leaving) return;
     state.dayT = 0;
     state.day += 1;
+    // Most of the day's points fade overnight; the finds go back where they were.
+    state.points = Math.floor(state.points * SCORE.keepAtDusk);
+    state.bag = [];
     const d = state.carried ? itemDef(state.carried).name.toLowerCase() : null;
     const home = d ? `Dusk. You glide home with the ${d}.` : 'Dusk. You glide home.';
     state.season += 1;
@@ -547,7 +602,7 @@ export class LevelScene extends Phaser.Scene {
       h.update(wdt, this.crow);
       const hit = this.crow.invuln === 0 ? h.hits(this.crow.hitbox) : null;
       if (hit && this.crow.bump(hit.x)) {
-        this.dropCarried(Math.sign(this.crow.x - hit.x) * 40);
+        this.loseSomething(Math.sign(this.crow.x - hit.x) * 40);
         this.cameras.main.shake(120, 0.006);
         sfx.hit();
       }
@@ -571,7 +626,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Day timer
     if (r.dayTimer) {
-      state.dayT = Math.min(1, state.dayT + wdt / (r.dayLengthSec ?? 240));
+      state.dayT = Math.min(1, state.dayT + wdt / (r.dayLengthSec ?? hatchling(state.crow.type).dayLength));
       this.sky.setTint(skyColor(state.dayT));
       if (state.dayT >= 1) this.dusk();
       else if (state.dayT > 0.88 && !this.duskWarned) { this.duskWarned = true; this.toast('The light is going. Head home.'); }

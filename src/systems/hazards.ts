@@ -152,13 +152,13 @@ export class Farmer implements Hazard {
   constructor(scene: Phaser.Scene, private x1: number, private x2: number, private groundY: number) {
     this.x = (x1 + x2) / 2;
     // Feet sit on row 17 of the 24px frame.
-    this.s = scene.add.sprite(this.x, groundY, 'farmer', 0).setOrigin(0.5, 17 / 24).setDepth(44);
+    this.s = scene.add.sprite(this.x, groundY, 'farmer', 0).setOrigin(0.5, 17 / 24).setScale(2).setDepth(44);
   }
   update(dt: number, crow: CrowLike) {
     this.t -= dt;
-    const near = Math.abs(crow.x - this.x) < 30 && crow.y > this.groundY - 40;
+    const near = Math.abs(crow.x - this.x) < 48 && crow.y > this.groundY - 64;
     if (this.phase === 'walk') {
-      this.x += this.dir * 16 * dt; this.walked += 16 * dt;
+      this.x += this.dir * 20 * dt; this.walked += 10 * dt;
       if (this.x < this.x1) this.dir = 1; if (this.x > this.x2) this.dir = -1;
       if (near) { this.phase = 'windup'; this.t = 0.45; this.dir = Math.sign(crow.x - this.x) || this.dir; }
     } else if (this.t <= 0) {
@@ -172,7 +172,7 @@ export class Farmer implements Hazard {
   }
   hits(box: Box) {
     if (this.phase !== 'swing') return null;
-    const reach = { x: this.dir > 0 ? this.x : this.x - 22, y: this.groundY - 22, w: 22, h: 22 };
+    const reach = { x: this.dir > 0 ? this.x : this.x - 40, y: this.groundY - 36, w: 40, h: 36 };
     return overlap(box, reach) ? { x: this.x } : null;
   }
 }

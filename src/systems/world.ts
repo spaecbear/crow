@@ -226,9 +226,8 @@ export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
         const y = G - o.up;
         img(o.x + o.w / 2, y - 3, 'nest', 12, 0.5, 0);
         out.nest = perch(o.x, y, o.w, 'nest');
-        // Treasure shelf: a hollow in the trunk under the nest.
-        out.shelfAnchor = { x: o.x + o.w / 2, y: y + 39 };
-        img(o.x + o.w / 2, y + 40, 'hollow', 12);
+        // Finds are piled in the nest itself.
+        out.shelfAnchor = { x: o.x + o.w / 2, y };
         break;
       }
       case 'retiredBranch': {

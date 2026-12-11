@@ -317,10 +317,12 @@ export class LevelScene extends Phaser.Scene {
     this.shelfIcons.forEach(i => i.destroy());
     this.shelfIcons = [];
     if (!this.shelfAnchor) return;
+    // Three staggered rows of 12, back row first, each row a little lower and in front.
     state.shelf.forEach((id, i) => {
-      const col = i % 5, row = Math.floor(i / 5);
-      this.shelfIcons.push(this.add.image(this.shelfAnchor!.x - 20 + col * 10, this.shelfAnchor!.y + row * 11, `item-${id}`)
-        .setOrigin(0.5, 1).setDepth(14));
+      const row = Math.floor(i / 12), col = i % 12;
+      const x = this.shelfAnchor!.x - 41 + col * 7.5 + (row % 2) * 3.5;
+      const y = this.shelfAnchor!.y - 1 + row * 3;
+      this.shelfIcons.push(this.add.image(Math.round(x), y, `item-${id}`).setOrigin(0.5, 1).setDepth(13 + row * 0.1));
     });
   }
 

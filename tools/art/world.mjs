@@ -230,17 +230,19 @@ export function props() {
 
   // Nest: woven twigs.
   const r = rng(5);
-  const n = new Img(48, 14);
-  for (let y = 0; y < 14; y++) for (let x = 0; x < 48; x++) {
-    const dx = (x + 0.5 - 24) / 24, dy = (y + 0.5 - 6) / 8;
+  // Wide enough to hold one of every find (36, in three rows of 12).
+  const NW = 100, NH = 20;
+  const n = new Img(NW, NH);
+  for (let y = 0; y < NH; y++) for (let x = 0; x < NW; x++) {
+    const dx = (x + 0.5 - NW / 2) / (NW / 2), dy = (y + 0.5 - 7) / 12;
     if (dx * dx + dy * dy > 1 || y < 3) continue;
     let c = (x + y * 3) % 5 < 2 ? '#946038' : '#6e4630';
     if (r() < 0.15) c = '#b07a48';
-    if (y > 10) c = '#4a2e22';
+    if (y > 15) c = '#4a2e22';
     n.px(x, y, c);
   }
-  n.rect(6, 3, 36, 2, '#2a1c18');
-  for (let i = 0; i < 14; i++) { const x = 2 + r() * 44; n.px(x, 2 + r() * 2, '#946038'); }
+  n.rect(8, 3, NW - 16, 2, '#2a1c18');
+  for (let i = 0; i < 30; i++) { const x = 3 + r() * (NW - 6); n.px(x, 2 + r() * 2, '#946038'); }
   n.outline(OUTL);
   n.save('nest.png');
 

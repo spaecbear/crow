@@ -11,7 +11,7 @@
     "spawns": {"default": [212, 178], "right": [600, 300]},
     "objects": [
       {"type": "tree", "x": 200, "h": 320, "big": true, "branches": [[-44, 40, 44], [0, 78, 50], [-50, 118, 50], [0, 200, 52], [-46, 236, 46], [0, 290, 40]]},
-      {"type": "nest", "x": 186, "up": 166, "w": 42},
+      {"type": "nest", "x": 156, "up": 166, "w": 96},
       {"type": "retiredBranch", "x": 150, "up": 300, "w": 50},
       {"type": "perch", "x": 360, "up": 60, "w": 30, "kind": "branch", "post": true},
       {"type": "perch", "x": 470, "up": 40, "w": 24, "kind": "branch", "post": true},

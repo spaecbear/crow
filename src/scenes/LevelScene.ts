@@ -88,6 +88,9 @@ export class LevelScene extends Phaser.Scene {
   private leaving = false;
   private duskWarned = false;
   private blockedShown = false;
+  private skySun?: Phaser.GameObjects.Arc;
+  private skySunGlow?: Phaser.GameObjects.Arc;
+  private timeText?: Phaser.GameObjects.BitmapText;
   private fx: RestorePipeline | null = null;
   private shownLevels: Record<string, number> = {};
   private slowT = 0;
@@ -142,6 +145,11 @@ export class LevelScene extends Phaser.Scene {
     cam.roundPixels = true;
     this.sky = this.add.image(0, 0, 'sky').setOrigin(0).setScrollFactor(0).setDepth(0).setTint(skyColor(state.dayT));
 
+    // A big sun arcs across the sky, behind the hills, so time left reads at a glance.
+    if (r.dayTimer) {
+      this.skySunGlow = this.add.circle(0, 0, 16, 0xfff0c0, 0.25).setScrollFactor(0).setDepth(0.5);
+      this.skySun = this.add.circle(0, 0, 9, 0xfff4d0).setScrollFactor(0).setDepth(0.6);
+    }
     const w = buildWorld(this, r);
     this.perches = w.perches; this.zones = w.zones; this.animated = w.animated;
     this.nest = w.nest; this.shelfAnchor = w.shelfAnchor; this.retiredPerch = w.retired;
@@ -213,6 +221,7 @@ export class LevelScene extends Phaser.Scene {
       hud(this.add.rectangle(GAME_W - 70, 7, 64, 4, 0x000000, 0.45).setOrigin(0));
       hud(this.add.rectangle(GAME_W - 70 + 64 * 0.88, 7, 64 * 0.12, 4, 0x5e5468, 0.8).setOrigin(0), 901);
       this.sun = hud(this.add.circle(GAME_W - 70, 9, 3, 0xfff4d0), 902);
+      this.timeText = hud(txt(this, GAME_W - 74, 4, '').setOrigin(1, 0));
     }
     this.pointsText = hud(txt(this, 88, 4, '').setVisible(!!this.target()));
     this.dayText = hud(txt(this, GAME_W - 6, this.region.dayTimer ? 14 : 4, '').setOrigin(1, 0));
@@ -256,6 +265,20 @@ export class LevelScene extends Phaser.Scene {
     else this.carrySlot.setVisible(false);
     this.pointsText.setText(`${state.points}/${this.target()} pts`);
     if (this.sun) this.sun.x = GAME_W - 70 + 64 * state.dayT;
+    if (this.timeText) {
+      const left = Math.ceil((1 - state.dayT) * (this.region.dayLengthSec ?? hatchling(state.crow.type).dayLength));
+      this.timeText.setText(`${left}s`).setTint(state.dayT > 0.88 ? 0xff8a6a : 0xffffff);
+    }
+    if (this.skySun && this.skySunGlow) {
+      // Rises at the left horizon, peaks at noon, sets at the right; warms and swells toward dusk.
+      const t = state.dayT;
+      const x = 20 + (GAME_W - 40) * t, y = 150 - Math.sin(Math.PI * t) * 120;
+      const warm = Phaser.Display.Color.Interpolate.ColorWithColor(
+        Phaser.Display.Color.ValueToColor(0xfff4d0), Phaser.Display.Color.ValueToColor(0xff8a4a), 100, Math.max(0, t - 0.6) / 0.4 * 100);
+      const col = Phaser.Display.Color.GetColor(warm.r, warm.g, warm.b);
+      this.skySun.setPosition(Math.round(x), Math.round(y)).setFillStyle(col).setRadius(9 + Math.max(0, t - 0.7) * 10);
+      this.skySunGlow.setPosition(Math.round(x), Math.round(y)).setFillStyle(col, 0.25);
+    }
     this.dayText.setText(`${this.seasonName()}  ${state.crow.name}`);
     const steps = bandSteps(this.pipBand().id);
     this.bandPips.forEach((p, i) => p.setVisible(i < steps));

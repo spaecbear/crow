@@ -106,6 +106,14 @@ export class Crow {
     this.flapAnim = 0.25; this.onFlap?.();
   }
 
+  /** Shadow step: jump to x at the same height; leaves any perch and keeps flying. */
+  shadowTo(x: number) {
+    if (this.perch) this.leavePerch();
+    this.x = x;
+    this.vy = Math.min(this.vy, 0);
+    this.coyote = FLIGHT.coyoteTime;
+  }
+
   private leavePerch() {
     this.lastPerch = this.perch;
     this.ignorePerch = this.perch;

@@ -38,6 +38,8 @@ export const ZONES = {
 
 export const CAMERA = { lerp: 0.12, lookAhead: 28 };
 
+/** Ebony's shadow step: distance in px and cooldown in seconds. */
+export const SHADOW_STEP = { distance: 56, cooldown: 3 };
 export const BLAST = { radius: 56, cooldown: 6 };
 /** Albino: instead of slowing the world it speeds itself up, so the day burns this much faster. */
 export const ALBINO_DAY_BURN = 3;

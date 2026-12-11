@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
-import { ALBINO_DAY_BURN, BLAST, SCORE, CAMERA, FLIGHT, GAME_H, GAME_W, SLOW_TIME } from '../config';
+import { ALBINO_DAY_BURN, BLAST, SHADOW_STEP, SCORE, CAMERA, FLIGHT, GAME_H, GAME_W, SLOW_TIME } from '../config';
 import itemsData from '../data/items.json';
 import regionsData from '../data/regions.json';
 import { Crow, Perch, Zone } from '../systems/crow';
 import { Cat, CarLane, Hazard } from '../systems/hazards';
 import { Controls } from '../systems/input';
 import { BANDS, BandId, bandFull, bandLevel, bandSteps, SEASONS, state } from '../systems/state';
-import { bestFind, hatchling, lookFor, makeClutch, CrowData } from '../systems/lineage';
+import { bestFind, hatchling, lookFor, makeClutch, CrowData, SECRET_ITEMS, secretsFound } from '../systems/lineage';
 import { ClutchPanel, LineagePanel } from '../systems/panels';
 import { makeCrowView } from '../systems/crow';
 import { txt } from '../systems/text';
@@ -19,6 +19,8 @@ import { buildWorld, Exit, perchBelow, Region } from '../systems/world';
 interface ItemDef { id: string; name: string; rarity: string; band?: string; flavor: string }
 const ITEMS: ItemDef[] = itemsData as ItemDef[];
 const itemDef = (id: string) => ITEMS.find(i => i.id === id)!;
+/** Resonant and secret objects are carried in the beak to the nest; other finds go in the bag. */
+const carries = (id: string) => ['resonant', 'secret'].includes(itemDef(id).rarity);
 const REGIONS = regionsData as unknown as Region[];
 
 const GRAB_RANGE = 14;
@@ -165,6 +167,8 @@ export class LevelScene extends Phaser.Scene {
       if (state.carried === s.id || state.bag.includes(s.id)) continue;
       // Resonant objects stay hidden until enough points reveal them.
       if (itemDef(s.id).rarity === 'resonant' && (state.shelf.includes(s.id) || !state.revealed.includes(s.id))) continue;
+      // Secret objects are always out there, unlit, until they are home.
+      if (itemDef(s.id).rarity === 'secret' && state.shelf.includes(s.id)) continue;
       this.spawnItem(s.id, s.x, s.up);
     }
     this.refreshShelfDisplay();
@@ -243,7 +247,7 @@ export class LevelScene extends Phaser.Scene {
       };
       mkBtn(GAME_W - 18, GAME_H - 20, 'grab', 'grab', 13);
       const sc = hud(this.add.circle(GAME_W - 46, GAME_H - 14, 10, 0xffffff, 0.15).setStrokeStyle(1, 0xffffff, 0.4), 950);
-      const st = hud(txt(this, GAME_W - 46, GAME_H - 14, this.power() === 'blast' ? 'spark' : 'slow').setOrigin(0.5), 951);
+      const st = hud(txt(this, GAME_W - 46, GAME_H - 14, this.power() === 'blast' ? 'spark' : this.power() === 'shadow' ? 'step' : 'slow').setOrigin(0.5), 951);
       this.controls.bindButton(sc, 'slow');
       this.slowBtn = [sc, st];
       mkBtn(GAME_W - 16, 34, 'shelf', 'shelf', 10);
@@ -290,7 +294,7 @@ export class LevelScene extends Phaser.Scene {
     this.slowMeterBg?.setVisible(unlocked);
     this.slowMeter?.setVisible(unlocked);
     if (this.slowMeter) {
-      const cd = this.power() === 'blast' ? BLAST.cooldown : SLOW_TIME.cooldown;
+      const cd = this.power() === 'blast' ? BLAST.cooldown : this.power() === 'shadow' ? SHADOW_STEP.cooldown : SLOW_TIME.cooldown;
       const k = this.slowT > 0 ? this.slowT / hatchling(state.crow.type).slowTime : 1 - this.slowCd / cd;
       this.slowMeter.width = 28 * k;
       this.slowMeter.setAlpha(this.slowCd > 0 && this.slowT === 0 ? 0.45 : 1);
@@ -324,15 +328,15 @@ export class LevelScene extends Phaser.Scene {
     this.shelfTitle = txt(this, GAME_W / 2, 22, '').setOrigin(0.5, 0);
     c.add([dim, panel, this.shelfTitle]);
     for (let i = 0; i < ITEMS.length; i++) {
-      const x = GAME_W / 2 - 90 + (i % 6) * 36, y = 46 + Math.floor(i / 6) * 24;
-      const frame = this.add.rectangle(x, y, 20, 20, 0x000000, 0.35).setStrokeStyle(1, 0x6a6460).setInteractive();
+      const x = GAME_W / 2 - 112 + (i % 9) * 28, y = 42 + Math.floor(i / 9) * 20;
+      const frame = this.add.rectangle(x, y, 18, 18, 0x000000, 0.35).setStrokeStyle(1, 0x6a6460).setInteractive();
       frame.on('pointerdown', (_p: unknown, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); this.shelfSel = i; this.refreshShelfPanel(); });
-      const icon = this.add.image(x, y, 'px').setScale(2);
+      const icon = this.add.image(x, y, 'px').setScale(1.5);
       c.add([frame, icon]);
       this.shelfSlots.push({ frame, icon });
     }
-    this.shelfName = txt(this, GAME_W / 2, 108, '').setOrigin(0.5, 0);
-    this.shelfFlavor = txt(this, GAME_W / 2, 119, '', { color: '#c8c4bc', center: true, maxWidth: 246 }).setOrigin(0.5, 0);
+    this.shelfName = txt(this, GAME_W / 2, 118, '').setOrigin(0.5, 0);
+    this.shelfFlavor = txt(this, GAME_W / 2, 129, '', { color: '#c8c4bc', center: true, maxWidth: 246 }).setOrigin(0.5, 0);
     const hint = txt(this, GAME_W / 2, GAME_H - 26, 'A/D browse   T close', { color: '#8a847c' }).setOrigin(0.5, 0);
     if (this.sys.game.device.input.touch) hint.setText('tap outside to close');
     c.add([this.shelfName, this.shelfFlavor, hint]);
@@ -372,8 +376,9 @@ export class LevelScene extends Phaser.Scene {
   }
 
   /** What the ability button (Shift / touch) does for this crow, if anything yet. */
-  private power(): 'slow' | 'blast' | null {
+  private power(): 'slow' | 'blast' | 'shadow' | null {
     if (state.crow.type === 'redeyed') return 'blast';
+    if (state.crow.type === 'ebony') return 'shadow';
     return bandFull('grey') ? 'slow' : null;
   }
 
@@ -381,6 +386,25 @@ export class LevelScene extends Phaser.Scene {
   private pipBand() {
     const res = this.region.items.map(s => itemDef(s.id)).find(d => d.rarity === 'resonant' && d.band);
     return BANDS.find(b => b.id === (res?.band ?? BANDS.find(x => !bandFull(x.id))?.id ?? 'green'))!;
+  }
+
+  /** Ebony: melt into shadow and step out a short way ahead (works in the air too). */
+  private shadowStep() {
+    this.slowCd = SHADOW_STEP.cooldown;
+    const c = this.crow, from = { x: c.x, y: c.y };
+    const dir = this.controls.steer !== 0 ? Math.sign(this.controls.steer) : c.facing;
+    const to = Phaser.Math.Clamp(c.x + dir * SHADOW_STEP.distance, 2, this.region.width - 2);
+    c.shadowTo(to);
+    for (const p of [from, { x: c.x, y: c.y }]) {
+      for (let i = 0; i < 5; i++) {
+        const s = this.add.image(p.x + Phaser.Math.Between(-5, 5), p.y - 6 + Phaser.Math.Between(-4, 4), 'smoke').setTint(0x100c18).setDepth(55).setAlpha(0.8);
+        this.tweens.add({ targets: s, alpha: 0, y: s.y - 8, scale: 1.6, duration: 450, onComplete: () => s.destroy() });
+      }
+    }
+    c.view.setAlpha(0.2);
+    this.tweens.add({ targets: c.view, alpha: 1, duration: 250 });
+    c.invuln = Math.max(c.invuln, 0.4); // a moment untouchable as it reforms
+    sfx.slow();
   }
 
   private blast() {
@@ -429,7 +453,7 @@ export class LevelScene extends Phaser.Scene {
   private nearestPickup() {
     let best: Pickup | null = null, bd = GRAB_RANGE;
     for (const p of this.pickups) {
-      if (state.carried && itemDef(p.id).rarity === 'resonant') continue;
+      if (state.carried && carries(p.id)) continue;
       const d = Phaser.Math.Distance.Between(this.crow.x, this.crow.y - 4, p.x, p.y - 4);
       if (d < bd) { bd = d; best = p; }
     }
@@ -441,6 +465,11 @@ export class LevelScene extends Phaser.Scene {
     p.destroy();
     this.pickups = this.pickups.filter(q => q !== p);
     const d = itemDef(p.id);
+    if (d.rarity === 'secret') {
+      state.carried = p.id;
+      this.toast(`${d.name}\n${d.flavor}\nSomething in it wants to go home.`);
+      return;
+    }
     if (d.rarity === 'resonant') {
       state.carried = p.id;
       this.toast(`${d.name}\n${d.flavor}\nCarry it home to the nest.`);
@@ -501,6 +530,11 @@ export class LevelScene extends Phaser.Scene {
       } else {
         this.toast(`${d.name} placed in the nest.\nSomething in the sky remembers.`);
       }
+    } else if (d.rarity === 'secret') {
+      const n = secretsFound();
+      this.toast(n === SECRET_ITEMS.length
+        ? `${d.name} placed in the nest.\nThe shadows gather. A dark egg will come.`
+        : `${d.name} placed in the nest.\nA shadow stirs. (${n} of ${SECRET_ITEMS.length})`, 4000);
     } else {
       this.toast(`${d.name} placed on the shelf.`, 1800);
     }
@@ -655,6 +689,7 @@ export class LevelScene extends Phaser.Scene {
       const pw = this.power();
       if (pw === 'slow') { this.slowT = hatchling(state.crow.type).slowTime; sfx.slow(); }
       else if (pw === 'blast') this.blast();
+      else if (pw === 'shadow') this.shadowStep();
     }
     const wdt = this.slowT > 0 ? dt * SLOW_TIME.worldScale : dt;
 

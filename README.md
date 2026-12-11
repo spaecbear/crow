@@ -62,6 +62,8 @@ The ability button is Shift (or the touch button above the thumb, bottom right).
 - Grey band (restored later in the game): the button slows time for every crow. Grey-flecked holds it longer.
 - Albino: its slow time speeds the crow up instead, so the day burns 3x as fast while it lasts (`ALBINO_DAY_BURN`).
 
+- Ebony: the button does a shadow step, vanishing and reappearing 56px ahead (in the steering direction, mid-air too), with a moment untouchable (`SHADOW_STEP`). Ebony has no color: one secret object is hidden in each area (ink drop, jet bead, soot quill, night key, black pearl, rarity `secret`). They never glint and need no points. Carry each home; with all five in the nest, every clutch holds one Ebony egg.
+
 Band order is now Green, Red, Gold, Grey, Violet. Resonant objects per area grow as you go: Ashspire 1, Emberwick 2, Wheatmoor 3, Greywell 4, Duskmere 5 (`steps` in `bands.json`). Point targets climb too: 6, 8, 9, 10, 11. Ashspire's resonant objects restore Green.
 
 Regions run east in color order, each behind the last: Ashspire (Green), Emberwick (Red), Wheatmoor (Gold), Greywell (Grey), Duskmere (Violet). An exit with `requires` stays shut until one of the current region's resonant objects is home in the nest (the other two finish restoring that color and unlock its crow type) (`blocked` is the message shown). Leaving home flies straight to the frontier, the furthest region you have opened, so a short day is spent there and not in transit. A resonant object you are still carrying at dusk comes home with you; land on the nest to place it. A roof's landing line is 6px above the house height, so an item on a roof needs `up` of at least `h + 6`.

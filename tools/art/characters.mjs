@@ -167,6 +167,11 @@ const ITEM_ART = {
   tiny_bell: [["...a....", "..aba...", ".abbba..", ".abcba..", "abbbbba.", "aaaaaaa.", "...a....", "........"], {"a": "#6a6a6a", "b": "#b8b8b8", "c": "#f0f0f0"}],
   amethyst_chip: [["........", "....aa..", "...abca.", "..abbca.", ".abbbba.", ".abbba..", "..aaa...", "........"], {"a": "#3a1e5a", "b": "#9a6ad0", "c": "#e0c8ff"}],
   plum_stone: [["........", "...a....", "..abaa..", ".abbbca.", ".abbbba.", ".abbbba.", "..aaaa..", "........"], {"a": "#3a1e5a", "b": "#7a4aa0", "c": "#c8a0e8"}],
+  ink_drop: [["...a....", "...a....", "..aba...", ".abbba..", ".abbca..", ".abbba..", "..aaa...", "........"], {"a": "#08060c", "b": "#24202e", "c": "#ffffff"}],
+  jet_bead: [["........", "..aaaa..", ".abbbca.", ".abbbba.", ".abbbba.", ".abbbba.", "..aaaa..", "........"], {"a": "#08060c", "b": "#24202e", "c": "#ffffff"}],
+  soot_quill: [[".......a", "......ab", ".....abc", "....abb.", "...abb..", "..abb...", ".a......", "a......."], {"a": "#08060c", "b": "#24202e", "c": "#ffffff"}],
+  night_key: [["........", ".aa.....", "acba....", "abbaaaaa", ".aa.a.ba", "....a..a", "........", "........"], {"a": "#08060c", "b": "#24202e", "c": "#ffffff"}],
+  black_pearl: [["........", "...aa...", "..abca..", ".abbbba.", ".abbbba.", "..abba..", "...aa...", "........"], {"a": "#08060c", "b": "#24202e", "c": "#ffffff"}],
 };
 
 export function items() {

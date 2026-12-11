@@ -29,5 +29,10 @@
   {"id": "acorn_cap", "name": "Acorn cap", "rarity": "common", "flavor": "A hat for something very small."},
   {"id": "tiny_bell", "name": "Tiny bell", "rarity": "uncommon", "flavor": "From a cat's collar. Good riddance."},
   {"id": "amethyst_chip", "name": "Amethyst chip", "rarity": "resonant", "band": "violet", "flavor": "Broken off something that used to hum."},
-  {"id": "plum_stone", "name": "Plum stone", "rarity": "resonant", "band": "violet", "flavor": "Sucked clean. Kept anyway."}
+  {"id": "plum_stone", "name": "Plum stone", "rarity": "resonant", "band": "violet", "flavor": "Sucked clean. Kept anyway."},
+  {"id": "ink_drop", "name": "Ink drop", "rarity": "secret", "flavor": "Dried hard. It still reflects nothing."},
+  {"id": "jet_bead", "name": "Jet bead", "rarity": "secret", "flavor": "Blacker than the night it was lost in."},
+  {"id": "soot_quill", "name": "Soot quill", "rarity": "secret", "flavor": "Leaves a smudge on everything but you."},
+  {"id": "night_key", "name": "Night key", "rarity": "secret", "flavor": "Opens a door that is only there after dark."},
+  {"id": "black_pearl", "name": "Black pearl", "rarity": "secret", "flavor": "Its white glint looks back at you."}
 ]

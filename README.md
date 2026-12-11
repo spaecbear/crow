@@ -80,6 +80,7 @@ The ability button is Shift (or the touch button above the thumb, bottom right).
 - Red-eyed: the button fires a spark burst (`BLAST` in `src/config.ts`). Cats nearby are blasted off their roof and come back after 12s.
 - Golden-sheen: once a day, when dusk arrives, the sun climbs back to noon.
 - Grey band (restored later in the game): the button slows time for every crow. Grey-flecked holds it longer.
+- Resonant: everything at once. Shrugs off the first hit each day, turns dusk back to noon once a day, and its button fires a spark burst and slows time together.
 - Albino: a 3% chance per egg from the very first clutch (no colour needed), and its own speed-up works from day one. Its slow time speeds the crow up instead, so the day burns 3x as fast while it lasts (`ALBINO_DAY_BURN`).
 
 - Ebony: the button does a shadow step, vanishing and reappearing 56px ahead (in the steering direction, mid-air too), with a moment untouchable (`SHADOW_STEP`). Any find it passes through on the way is picked up (resonant, secret and spectrum objects only if the beak is empty). Ebony has no color: one secret object is hidden in each area (ink drop, jet bead, soot quill, night key, black pearl, rarity `secret`). They never glint and need no points. Carry each home; with all five in the nest, every clutch holds one Ebony egg.

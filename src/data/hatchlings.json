@@ -32,7 +32,7 @@
     "colors": { "body": "#18161e", "eyes": "#ffffff", "tips": null, "sheen": "#2c2838" },
     "lifespan": 4, "dayLength": 90, "slowTime": 1.5 },
   { "tier": 8, "id": "resonant", "name": "Resonant", "requires": ["grey", "green", "red", "gold", "violet"], "chance": 1,
-    "ability": "Every ability; triggers the ending", "look": "Rainbow wings that cycle through bands in flight",
+    "ability": "Shield, noon revive; its button sparks and slows time", "look": "Rainbow wings that cycle through bands in flight",
     "colors": { "body": "#3c3c4e", "eyes": "#ffffff", "tips": "#ffffff", "sheen": "#ffffff" },
     "lifespan": 4, "dayLength": 120, "slowTime": 3 }
 ]

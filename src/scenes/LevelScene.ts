@@ -269,7 +269,7 @@ export class LevelScene extends Phaser.Scene {
       };
       mkBtn(GAME_W - 18, GAME_H - 20, 'grab', 'grab', 13);
       const sc = hud(this.add.circle(GAME_W - 46, GAME_H - 14, 10, 0xffffff, 0.15).setStrokeStyle(1, 0xffffff, 0.4), 950);
-      const st = hud(txt(this, GAME_W - 46, GAME_H - 14, this.power() === 'blast' ? 'spark' : this.power() === 'shadow' ? 'step' : 'slow').setOrigin(0.5), 951);
+      const st = hud(txt(this, GAME_W - 46, GAME_H - 14, this.power() === 'blast' ? 'spark' : this.power() === 'all' ? 'all' : this.power() === 'shadow' ? 'step' : 'slow').setOrigin(0.5), 951);
       this.controls.bindButton(sc, 'slow');
       this.slowBtn = [sc, st];
       mkBtn(GAME_W - 16, 34, 'shelf', 'shelf', 10);
@@ -316,7 +316,7 @@ export class LevelScene extends Phaser.Scene {
     this.slowMeterBg?.setVisible(unlocked);
     this.slowMeter?.setVisible(unlocked);
     if (this.slowMeter) {
-      const cd = this.power() === 'blast' ? BLAST.cooldown : this.power() === 'shadow' ? SHADOW_STEP.cooldown : SLOW_TIME.cooldown;
+      const cd = this.power() === 'all' ? SLOW_TIME.cooldown : this.power() === 'blast' ? BLAST.cooldown : this.power() === 'shadow' ? SHADOW_STEP.cooldown : SLOW_TIME.cooldown;
       const k = this.slowT > 0 ? this.slowT / hatchling(state.crow.type).slowTime : 1 - this.slowCd / cd;
       this.slowMeter.width = 28 * k;
       this.slowMeter.setAlpha(this.slowCd > 0 && this.slowT === 0 ? 0.45 : 1);
@@ -400,7 +400,8 @@ export class LevelScene extends Phaser.Scene {
   }
 
   /** What the ability button (Shift / touch) does for this crow, if anything yet. */
-  private power(): 'slow' | 'blast' | 'shadow' | null {
+  private power(): 'slow' | 'blast' | 'shadow' | 'all' | null {
+    if (state.crow.type === 'resonant') return 'all';
     if (state.crow.type === 'redeyed') return 'blast';
     if (state.crow.type === 'ebony') return 'shadow';
     if (state.crow.type === 'albino') return 'slow'; // its own speed-up, no colour needed
@@ -787,6 +788,7 @@ export class LevelScene extends Phaser.Scene {
       const pw = this.power();
       if (pw === 'slow') { this.slowT = hatchling(state.crow.type).slowTime; sfx.slow(); }
       else if (pw === 'blast') this.blast();
+      else if (pw === 'all') { this.blast(); this.slowT = hatchling(state.crow.type).slowTime; sfx.slow(); }
       else if (pw === 'shadow') this.shadowStep();
     }
     const wdt = this.slowT > 0 ? dt * SLOW_TIME.worldScale : dt;
@@ -815,7 +817,7 @@ export class LevelScene extends Phaser.Scene {
     for (const h of this.hazards) {
       h.update(wdt, this.crow);
       const hit = this.crow.invuln === 0 ? h.hits(this.crow.hitbox) : null;
-      if (hit && state.crow.type === 'greeneyed' && !state.shieldUsed && this.crow.invuln === 0) {
+      if (hit && ['greeneyed', 'resonant'].includes(state.crow.type) && !state.shieldUsed && this.crow.invuln === 0) {
         state.shieldUsed = true;
         this.crow.invuln = 1.5;
         this.cameras.main.flash(150, 90, 220, 120, false);
@@ -857,7 +859,7 @@ export class LevelScene extends Phaser.Scene {
       // The albino's speed-up burns the day instead of slowing the world.
       const burn = this.slowT > 0 && state.crow.type === 'albino' ? dt * ALBINO_DAY_BURN : wdt;
       state.dayT = Math.min(1, state.dayT + burn / (r.dayLengthSec ?? hatchling(state.crow.type).dayLength));
-      if (state.dayT >= 1 && state.crow.type === 'goldensheen' && !state.reviveUsed) {
+      if (state.dayT >= 1 && ['goldensheen', 'resonant'].includes(state.crow.type) && !state.reviveUsed) {
         state.reviveUsed = true; state.dayT = 0.5; this.duskWarned = false;
         this.cameras.main.flash(400, 255, 220, 140, false);
         this.toast('The sun climbs back to noon for you.', 2500);

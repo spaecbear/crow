@@ -3,6 +3,14 @@ import Phaser from 'phaser';
 // Unified desktop + touch controls.
 // Desktop: Space/W flap (hold = glide), A/D or arrows steer, E grab, Shift slow, Q caw.
 // Touch: right half tap/hold = flap/glide, left-thumb drag = steer, on-screen buttons.
+// Keys held right now, tracked on the window so they survive scene changes
+// (a new scene's Phaser keys start up even while a finger is still down).
+const held = new Set<number>();
+window.addEventListener('keydown', e => held.add(e.keyCode));
+window.addEventListener('keyup', e => held.delete(e.keyCode));
+window.addEventListener('blur', () => held.clear());
+const isHeld = (k: Phaser.Input.Keyboard.Key) => k.isDown || held.has(k.keyCode);
+
 export class Controls {
   steer = 0;               // -1..1
   flapHeld = false;
@@ -103,8 +111,8 @@ export class Controls {
     const k = this.keys;
     const J = (key: Phaser.Input.Keyboard.Key) => this.pressed.has(Object.keys(this.keys).find(n => this.keys[n] === key)!);
     let s = 0;
-    if (k.A.isDown || k.LEFT.isDown) s -= 1;
-    if (k.D.isDown || k.RIGHT.isDown) s += 1;
+    if (isHeld(k.A) || isHeld(k.LEFT)) s -= 1;
+    if (isHeld(k.D) || isHeld(k.RIGHT)) s += 1;
 
     if (this.steerPointer) {
       const dx = this.steerPointer.x - this.steerOrigin.x;
@@ -120,7 +128,7 @@ export class Controls {
 
     const keyFlapDown = J(k.SPACE) || J(k.W) || J(k.UP);
     this.flapPressed = keyFlapDown || this.touchFlapEdge;
-    this.flapHeld = k.SPACE.isDown || k.W.isDown || k.UP.isDown || this.flapPointers.size > 0;
+    this.flapHeld = isHeld(k.SPACE) || isHeld(k.W) || isHeld(k.UP) || this.flapPointers.size > 0;
     this.grabPressed = J(k.E) || this.touchGrab;
     this.slowPressed = J(k.SHIFT) || this.touchSlow;
     this.cawPressed = J(k.Q) || this.touchCaw;

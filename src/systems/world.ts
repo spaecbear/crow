@@ -48,9 +48,50 @@ export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
   else tile(0, G - 4, r.width, r.height - G + 4, 'grass', 10);
   perch(0, G, r.width, 'ground');
 
+  /**
+   * A drawn branch: thick where it leaves the trunk, tapering to a leafy tip, with a
+   * slight droop, knots and a side twig. The top edge stays on the perch line so the
+   * crow still lands on it. tipLeft: trunk on the right; null: a free perch (no tip leaves).
+   */
   const branch = (bx: number, y: number, w: number, tipLeft: boolean | null) => {
-    tile(bx, y, w, 4, 'branch', 11);
-    if (tipLeft !== null) img(tipLeft ? bx - 4 : bx + w + 3, y - 2, 'twig', 12).setFlipX(tipLeft);
+    const key = `br-${w}-${tipLeft}-${Math.round(bx) % 7}`;
+    const TIP = tipLeft === null ? 2 : 9, H = 14, TOP = 5;
+    if (!scene.textures.exists(key)) {
+      const cw = w + TIP + 2, tex = scene.textures.createCanvas(key, cw, H)!, ctx = tex.getContext();
+      const px = (x: number, yy: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(x, yy, 1, 1); };
+      let seed = w * 13 + Math.round(bx); const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+      const at = (d: number) => tipLeft ? cw - 1 - d : d; // d = distance from the trunk end
+      const len = w + (tipLeft === null ? 0 : 3);
+      const twigAt = Math.round(len * (0.45 + rnd() * 0.2));
+      for (let d = 0; d < len; d++) {
+        const k = d / len;
+        const th = tipLeft === null ? 3 : Math.max(2, Math.round(4.6 - 2.6 * k));
+        const sag = tipLeft === null ? 0 : Math.round(Math.sin(k * Math.PI * 0.8) * 1.2);
+        const x = at(d), y0 = TOP + sag;
+        px(x, y0 - 1, '#1c1824');
+        for (let j = 0; j < th; j++) px(x, y0 + j, j === 0 ? '#946038' : j === th - 1 ? '#4a2e22' : '#6e4630');
+        px(x, y0 + th, '#1c1824');
+        if (rnd() < 0.08 && th > 2) px(x, y0 + 1, '#4a2e22'); // knot
+        if (d === twigAt && tipLeft !== null) {
+          // A small side twig angling up and out.
+          for (let i = 1; i <= 3; i++) px(at(d + i), y0 - i, '#6e4630');
+          px(at(d + 3), y0 - 4, '#4a8c3e'); px(at(d + 4), y0 - 4, '#74b04a'); px(at(d + 3), y0 - 5, '#2e6a36');
+        }
+      }
+      if (tipLeft === null) { px(at(0), TOP, '#1c1824'); px(at(len - 1), TOP, '#1c1824'); }
+      else {
+        // A leaf cluster grown onto the tip.
+        const tx = at(len - 1), ty = TOP + 1;
+        const leaves = ['..c.cc..', '.cbcbbc.', 'cbaabbac', 'cbaaabc.', '.cbbbc..', '..cc....'];
+        const pal: Record<string, string> = { a: '#74b04a', b: '#4a8c3e', c: '#2e6a36' };
+        leaves.forEach((row, j) => [...row].forEach((ch, i) => {
+          if (pal[ch]) px(tipLeft ? tx - 7 + i : tx - 1 + (7 - i), ty - 3 + j, pal[ch]);
+        }));
+      }
+      tex.refresh();
+    }
+    const left = tipLeft ? bx - TIP - 2 : bx;
+    add.image(left, y - TOP, key).setOrigin(0).setDepth(11);
   };
 
   const zone = (z: Zone) => {
@@ -96,23 +137,23 @@ export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
           branch(bx, G - up, w, dx < 0);
           perch(bx, G - up, w, 'branch');
         }
+        // Every leaf cluster is anchored: on the crown of the trunk, or on the tip of an
+        // upper branch, so nothing hangs in the air.
+        const top = G - o.h;
+        const tint = 0x8a9a8a;
         if (o.big) {
-          // Back layer, darker, behind the trunk: gives the crown depth.
-          for (const [dx, dy, k] of [[-40, 30, 'leaves-wide'], [38, 24, 'leaves-c'], [0, 6, 'leaves-wide'], [-8, 70, 'leaves-c']] as [number, number, string][])
-            sway(img(o.x + dx, G - o.h + dy, k, 8).setTint(0x8a9a8a), 0.6);
-          // Front clusters.
-          sway(img(o.x - 34, G - o.h + 50, 'leaves-b', 9));
-          sway(img(o.x + 36, G - o.h + 44, 'leaves-a', 9).setFlipX(true));
-          sway(img(o.x - 30, G - o.h + 22, 'leaves-a', 9));
-          sway(img(o.x + 30, G - o.h + 16, 'leaves-a', 9).setFlipX(true));
-          sway(img(o.x - 46, G - o.h + 80, 'leaves-c', 9).setFlipX(true));
-          sway(img(o.x + 48, G - o.h + 74, 'leaves-b', 9));
-          sway(img(o.x + 2, G - o.h - 4, 'leaves-big', 9));
-        } else {
-          sway(img(o.x - 2, G - o.h + 4, 'leaves-c', 8).setTint(0x8a9a8a), 0.5);
-          sway(img(o.x - 10, G - o.h + 8, 'leaves-b', 9));
-          sway(img(o.x + 4, G - o.h, 'leaves-a', 9).setFlipX(o.x % 2 === 0));
+          sway(img(o.x, top + 16, 'leaves-wide', 8).setTint(tint), 0.6);
+          sway(img(o.x - 18, top + 34, 'leaves-c', 8).setTint(tint), 0.6);
+          sway(img(o.x + 18, top + 30, 'leaves-c', 8).setTint(tint).setFlipX(true), 0.6);
+        } else sway(img(o.x, top + 8, 'leaves-c', 8).setTint(tint), 0.5);
+        let n = 0;
+        for (const [dx, up, w] of o.branches as [number, number, number][]) {
+          if (up < o.h * (o.big ? 0.55 : 0.5)) continue;
+          const tipX = dx < 0 ? o.x - w + 6 : o.x + w - 6;
+          const key = n++ % 2 ? 'leaves-a' : 'leaves-b';
+          sway(img(tipX, G - up - 8, key, 9).setFlipX(dx > 0));
         }
+        sway(img(o.x + 1, top + (o.big ? 2 : 0), o.big ? 'leaves-big' : 'leaves-a', 9));
         break;
       }
       case 'poles': {

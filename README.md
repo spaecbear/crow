@@ -56,6 +56,8 @@ Down or S (or a downward swipe of the steering thumb) drops through the perch yo
 
 The home nest is a wide woven bowl that holds one of every find: up to 36, piled in three staggered rows of 12.
 
+Retired crows (the murder) idle on the top branch of the home tree and caw to greet you each time you land on the nest. Branches are drawn per size (tapered, drooping a little, with knots, a side twig and a leafy tip), and every leaf cluster sits on the trunk's crown or an upper branch tip.
+
 ## Hazards by area
 
 Each area adds its own danger (a `hazards` list per region in `regions.json`, classes in `src/systems/hazards.ts`):

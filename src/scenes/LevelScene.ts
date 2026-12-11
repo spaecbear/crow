@@ -152,7 +152,7 @@ export class LevelScene extends Phaser.Scene {
     // Objects from the last scene are destroyed on restart; drop references to them.
     this.sun = undefined; this.skySun = undefined; this.skySunGlow = undefined; this.timeText = undefined;
     this.bandPips = []; this.slowBtn = []; this.modal = null;
-    this.retiredViews = [];
+    this.retiredViews = []; this.elderCaws = []; this.wasOnNest = false;
     this.shelfOpen = false;
     this.pickups = []; this.hazards = []; this.shelfIcons = []; this.shelfSlots = [];
   }
@@ -597,10 +597,13 @@ export class LevelScene extends Phaser.Scene {
   private seasonName() { return SEASONS[(state.season - 1) % SEASONS.length]; }
 
   private retiredViews: Phaser.GameObjects.Container[] = [];
+  private elderCaws: (() => void)[] = [];
+  private wasOnNest = false;
   /** Retired crows sit along the high branch, newest nearest the trunk. */
   private drawRetired() {
     this.retiredViews.forEach(v => v.destroy());
     this.retiredViews = [];
+    this.elderCaws = [];
     const p = this.retiredPerch;
     if (!p || !state.lineage.length) return;
     const n = state.lineage.length;
@@ -620,6 +623,8 @@ export class LevelScene extends Phaser.Scene {
    * Crow frames: 0-2 flap, 3 perched, 5-6 walk, 7 flare, 8 blink.
    */
   private animateElder(v: Phaser.GameObjects.Container, parts: Phaser.GameObjects.Sprite[], home: number, minX: number, maxX: number) {
+    let cawT = -1;
+    this.elderCaws.push(() => { cawT = Phaser.Math.FloatBetween(0.05, 0.7); });
     let face = -1, x = home, act = 'rest', t = Phaser.Math.FloatBetween(0.5, 3), blink = Phaser.Math.FloatBetween(1, 4), k = 0, target = home;
     const frame = (f: number) => parts.forEach(s => s.setFrame(f).setFlipX(face < 0));
     frame(3);
@@ -627,6 +632,8 @@ export class LevelScene extends Phaser.Scene {
       if (!v.active) return;
       t -= dt; k += dt; blink -= dt;
       let f = 3, bob = 0;
+      // Greeting: turn toward the nest, then a caw (wings flared, a little hop).
+      if (cawT > 0) { cawT -= dt; if (cawT <= 0) { act = 'caw'; t = 0.5; k = 0; face = this.crow.x < x ? -1 : 1; sfx.caw(Phaser.Math.FloatBetween(0.85, 1.2), 0.6); } }
       if (act === 'rest') {
         if (t <= 0) {
           const r = Math.random();
@@ -646,6 +653,9 @@ export class LevelScene extends Phaser.Scene {
       } else if (act === 'ruffle') {
         f = [0, 1, 2, 1][Math.floor(k * 9) % 4];
         if (t <= 0) { act = 'rest'; t = Phaser.Math.FloatBetween(2, 6); }
+      } else if (act === 'caw') {
+        f = k < 0.25 ? 7 : 3; bob = k < 0.12 ? -1 : 0;
+        if (t <= 0) { act = 'rest'; t = Phaser.Math.FloatBetween(1.5, 4); }
       } else if (act === 'preen') {
         // Two little bows, head tucked toward the wing.
         bob = Math.floor(k * 4) % 2;
@@ -808,6 +818,9 @@ export class LevelScene extends Phaser.Scene {
     this.grabHint.setVisible(!!near && !autoGrab());
     if (near) this.grabHint.setPosition(Math.round(near.x), Math.round(near.y) - 10);
     const onNest = !!this.nest && this.crow.perch === this.nest;
+    // The murder greets you each time you land on the nest.
+    if (onNest && !this.wasOnNest) this.elderCaws.forEach(c => c());
+    this.wasOnNest = onNest;
     if (state.carried && onNest) this.deposit();
     // Back on the nest with daylight to spare: the day ends early and a new one begins.
     if (onNest && r.id === 'home' && state.dayT > 0 && !this.newDayQueued) {

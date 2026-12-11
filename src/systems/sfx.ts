@@ -49,7 +49,7 @@ export const sfx = {
   deposit() { [523, 659, 784].forEach((f, i) => tone(f, 0.25, 'triangle', 0.05, undefined, i * 0.08)); },
   hit() { tone(180, 0.18, 'square', 0.06, 70); noise(0.12, 0.15, 400); },
   /** The Crow's caw: the one recurring sound cue. */
-  caw() { tone(620, 0.16, 'sawtooth', 0.05, 380); tone(560, 0.2, 'sawtooth', 0.05, 330, 0.2); },
+  caw(pitch = 1, vol = 1) { tone(620 * pitch, 0.16, 'sawtooth', 0.05 * vol, 380 * pitch); tone(560 * pitch, 0.2, 'sawtooth', 0.05 * vol, 330 * pitch, 0.2); },
   /** Resonant hum: plays when color returns. */
   hum() { [110, 165, 220].forEach(f => tone(f, 2.4, 'sine', 0.06)); tone(440, 2.0, 'sine', 0.015, 445, 0.3); },
   slow() { tone(300, 0.5, 'sine', 0.05, 150); },

@@ -31,7 +31,7 @@ export function lookFor(c: { type: string; mutation: Mutation }): CrowLook {
   return {
     body: hex(col.body), eyes: hex(col.eyes),
     tips: col.tips ? hex(col.tips) : null, sheen: col.sheen ? hex(col.sheen) : null,
-    patch: c.mutation === 'patch', crest: c.mutation === 'crest',
+    patch: c.mutation === 'patch', crest: c.mutation === 'crest', rainbow: c.type === 'resonant',
   };
 }
 

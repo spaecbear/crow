@@ -9,6 +9,7 @@ export interface Zone { x: number; y: number; w: number; h: number; type: 'updra
 export interface CrowLook {
   body: number; eyes: number; tips: number | null; sheen: number | null;
   patch?: boolean; crest?: boolean;
+  rainbow?: boolean; // Resonant crow: wings cycle through the spectrum
 }
 
 /** Builds the layered crow sprite. Layers: body, eyes, feather tips, sheen, then mutations. */
@@ -22,7 +23,23 @@ export function makeCrowView(scene: Phaser.Scene, look: CrowLook, frame = 3) {
     mk('crow-patch').setTint(0xf4f4f0).setVisible(!!look.patch),
     mk('crow-crest').setTint(look.body).setVisible(!!look.crest),
   ];
-  return { layers, container: scene.add.container(0, 0, layers) };
+  const container = scene.add.container(0, 0, layers);
+  if (look.rainbow) {
+    // Feather tips and sheen cycle through the spectrum, a third of the wheel apart,
+    // with a gradient across the wing so the colours ripple as they go.
+    const [, , tips, sheen] = layers;
+    tips.setVisible(true); sheen.setVisible(true);
+    const hue = (h: number) => Phaser.Display.Color.HSVToRGB(((h % 1) + 1) % 1, 0.75, 1).color as number;
+    const tick = (time: number) => {
+      const t = time / 1600;
+      tips.setTint(hue(t), hue(t + 0.12), hue(t + 0.06), hue(t + 0.18));
+      sheen.setTint(hue(t + 0.33), hue(t + 0.45), hue(t + 0.39), hue(t + 0.51));
+    };
+    tick(scene.time.now);
+    scene.events.on('update', tick);
+    container.once('destroy', () => scene.events.off('update', tick));
+  }
+  return { layers, container };
 }
 
 // The crow's position is its feet (bottom-center of the sprite).

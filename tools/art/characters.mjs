@@ -146,6 +146,13 @@ const ITEM_ART = {
   glass_bead: [['........', '........', '...aa...', '..abca..', '..abba..', '...aa...', '........', '........'], { a: '#2a7a5a', b: '#5ac090', c: '#d0f4e0' }],
   tin_ring: [['........', '...aa...', '..abba..', '.ab..ca.', '.ab..ba.', '..abba..', '...aa...', '........'], { a: '#6a7078', b: '#b0b4bc', c: '#f0f4f8' }],
   foil_scrap: [['........', '.aab....', '.abcaa..', '..acbba.', '.aabcba.', '..aaab..', '....a...', '........'], { a: '#8a8e98', b: '#c8ccd4', c: '#f4f6fa' }],
+  watch_hand: [['.......a', '......ab', '.....ab.', '....ab..', '...ab...', '.aab....', 'abca....', '.aa.....'], { a: '#4a5468', b: '#c8d0dc', c: '#f4f6fa' }],
+  silver_thimble: [['........', '..aaaa..', '.abcbca.', '.acbcba.', '.abcbca.', 'abbbbbba', 'aaaaaaaa', '........'], { a: '#4a5468', b: '#9aa6bc', c: '#e4e8f0' }],
+  bell_clapper: [['...aa...', '...ab...', '...ab...', '...ab...', '..abba..', '.abbcba.', '.abbbba.', '..aaaa..'], { a: '#4a5468', b: '#8e9cb4', c: '#e4e8f0' }],
+  chalk_stub: [['........', '........', '.....aa.', '....abba', '...abba.', '..abba..', '..aaa...', '........'], { a: '#8a8478', b: '#f4f0e4' }],
+  slate_chip: [['........', '...aaa..', '..abbba.', '.abbcbba', '.abbbba.', '..aaaa..', '........', '........'], { a: '#2a2e3a', b: '#4e5468', c: '#7a8298' }],
+  pewter_spoon: [['......aa', '.....abb', '.....abb', '....aaa.', '...a....', '..a.....', '.a......', 'a.......'], { a: '#5a6070', b: '#b0b8c4' }],
+  blue_marble: [['........', '..aaaa..', '.abbcca.', '.abdbca.', '.abbdba.', '.abbbba.', '..aaaa..', '........'], { a: '#1c3a7a', b: '#3a6ad0', c: '#c0d8ff', d: '#f0c040' }],
 };
 
 export function items() {

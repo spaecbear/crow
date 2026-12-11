@@ -62,6 +62,8 @@ The ability button is Shift (or the touch button above the thumb, bottom right).
 
 Band order is now Green, Red, Gold, Grey, Violet. Ashspire's resonant objects restore Green.
 
+Greywell (east of Ashspire) is a tall stone quarter with a bell tower, gusts and three cats. Its exit stays shut until Green is fully restored (`requires` and `blocked` on an exit in `regions.json`). Its three resonant objects restore Grey, which unlocks slow time. A roof's landing line is 6px above the house height, so an item on a roof needs `up` of at least `h + 6`.
+
 ## The day loop
 
 - Each day lasts `dayLength` seconds, set per crow type in `hatchlings.json`: a common crow gets 60s, rarer crows get more.

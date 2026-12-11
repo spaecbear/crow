@@ -3,12 +3,13 @@ import type { Perch, PerchKind, Zone } from './crow';
 import { GAME_H, GAME_W } from '../config';
 import { txt } from './text';
 
+export interface Exit { to: string; spawn: string; requires?: string; blocked?: string }
 export interface RegionObject { type: string; [k: string]: any }
 export interface ItemSpawn { id: string; x: number; up: number }
 export interface Region {
   id: string; name: string; width: number; height: number; groundY: number;
   dayTimer: boolean; dayLengthSec?: number; pointsToReveal?: number; ground: 'grass' | 'street';
-  exits: { left?: { to: string; spawn: string }; right?: { to: string; spawn: string } };
+  exits: { left?: Exit; right?: Exit };
   spawns: Record<string, [number, number]>;
   objects: RegionObject[];
   items: ItemSpawn[];

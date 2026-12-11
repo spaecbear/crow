@@ -87,6 +87,7 @@ export class LevelScene extends Phaser.Scene {
   private sky!: Phaser.GameObjects.Image;
   private leaving = false;
   private duskWarned = false;
+  private blockedShown = false;
   private fx: RestorePipeline | null = null;
   private shownLevels: Record<string, number> = {};
   private slowT = 0;
@@ -188,7 +189,7 @@ export class LevelScene extends Phaser.Scene {
     this.input.keyboard!.on('keydown', () => sfx.unlock());
 
     if (state.pendingToast) { this.toast(state.pendingToast); state.pendingToast = null; }
-    else if (r.id === 'ashspire' && state.dayT === 0) this.toast(`Dawn. ${this.seasonName()} for ${state.crow.name}.\nBack before dusk.`);
+    else if (r.dayTimer && state.dayT === 0) this.toast(`Dawn. ${this.seasonName()} for ${state.crow.name}.\nBack before dusk.`);
     if (state.clutch) this.time.delayedCall(700, () => this.openClutch());
   }
 
@@ -296,15 +297,15 @@ export class LevelScene extends Phaser.Scene {
     this.shelfTitle = txt(this, GAME_W / 2, 22, '').setOrigin(0.5, 0);
     c.add([dim, panel, this.shelfTitle]);
     for (let i = 0; i < ITEMS.length; i++) {
-      const x = GAME_W / 2 - 80 + (i % 5) * 40, y = 50 + Math.floor(i / 5) * 28;
-      const frame = this.add.rectangle(x, y, 24, 24, 0x000000, 0.35).setStrokeStyle(1, 0x6a6460).setInteractive();
+      const x = GAME_W / 2 - 90 + (i % 6) * 36, y = 46 + Math.floor(i / 6) * 24;
+      const frame = this.add.rectangle(x, y, 20, 20, 0x000000, 0.35).setStrokeStyle(1, 0x6a6460).setInteractive();
       frame.on('pointerdown', (_p: unknown, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); this.shelfSel = i; this.refreshShelfPanel(); });
       const icon = this.add.image(x, y, 'px').setScale(2);
       c.add([frame, icon]);
       this.shelfSlots.push({ frame, icon });
     }
-    this.shelfName = txt(this, GAME_W / 2, 96, '').setOrigin(0.5, 0);
-    this.shelfFlavor = txt(this, GAME_W / 2, 108, '', { color: '#c8c4bc', center: true, maxWidth: 246 }).setOrigin(0.5, 0);
+    this.shelfName = txt(this, GAME_W / 2, 108, '').setOrigin(0.5, 0);
+    this.shelfFlavor = txt(this, GAME_W / 2, 119, '', { color: '#c8c4bc', center: true, maxWidth: 246 }).setOrigin(0.5, 0);
     const hint = txt(this, GAME_W / 2, GAME_H - 26, 'A/D browse   T close', { color: '#8a847c' }).setOrigin(0.5, 0);
     if (this.sys.game.device.input.touch) hint.setText('tap outside to close');
     c.add([this.shelfName, this.shelfFlavor, hint]);
@@ -624,7 +625,9 @@ export class LevelScene extends Phaser.Scene {
       this.crow.x = 0; this.crow.vx = Math.max(0, this.crow.vx);
     }
     if (this.crow.x > r.width) {
-      if (r.exits.right) return this.go(r.exits.right.to, r.exits.right.spawn);
+      const ex = r.exits.right;
+      if (ex && (!ex.requires || bandFull(ex.requires as BandId))) return this.go(ex.to, ex.spawn);
+      if (ex?.blocked && !this.blockedShown) { this.blockedShown = true; this.toast(ex.blocked); this.time.delayedCall(4000, () => (this.blockedShown = false)); }
       this.crow.x = r.width; this.crow.vx = Math.min(0, this.crow.vx);
     }
 

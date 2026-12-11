@@ -2,9 +2,11 @@
 
 A cozy 16-bit side-scroller (Phaser 3 + TypeScript + Vite). See `The Crow game design doc.pdf`.
 
-**Status: MVP step 4.** Home tree hub, the Ashspire level, 10 collectibles, the treasure shelf, cat and car hazards, the dawn-to-dusk timer, color restore, slow time, and generations with the Lineage Book. Next: save/load and polish. Progress is not saved yet (step 5).
+**Status: MVP complete (steps 1 to 5).** Home tree hub, the Ashspire level, 10 collectibles, the treasure shelf, cat and car hazards, the dawn-to-dusk timer, color restore, slow time, generations with the Lineage Book, a title screen, autosave and placeholder sound.
 
 ## How to play
+
+Progress saves automatically (on landing finds in the nest, at dusk, on hatching, every 15 s, and when the tab is hidden or closed). The title screen offers Continue or New lineage (which asks twice before erasing).
 
 Start in the nest at the home tree. Fly off the right edge to reach Ashspire. Grab a shiny (E) and carry it back: fly off Ashspire's left edge, then land in the nest to put it on the shelf. You can carry one thing at a time. A cat or car knocks you down a level and makes you drop what you carry. The sun bar shows the day; at dusk you glide home automatically with whatever you hold. The day clock only runs while you are out in Ashspire.
 
@@ -12,7 +14,7 @@ Each of the three grey objects (river stone, feather, mug lid) you bring home fi
 
 Each day you complete is a season (top right shows the season and your crow's name). After its fourth season (third for an albino), the crow lays a clutch of three eggs. You see each hatchling's look and trait and pick one; the old crow retires to the high branch at the top of the home tree. Hatchling types depend on the nest's colors: Common always, Grey-flecked once the Grey band is full (longer slow time), and a rare Albino (strongest slow time, fewer seasons). Some hatchlings have a mutation: a white wing patch or a little crest. The Lineage Book lists every crow with its best find.
 
-The step 1 test room is still available at `?room=flighttest`.
+Add `?room=flighttest` (the step 1 test room), `?room=home` or `?room=ashspire` to the URL to skip the title.
 
 ## Run
 
@@ -38,6 +40,8 @@ Open the printed URL. `--host` is on, so a phone on the same network can open th
 | Lineage Book | L | book button |
 | Choose a hatchling | A/D, then E or Space | tap, then tap again |
 | Slow time (after Grey band) | Shift | slow button, or two-finger tap on the right half |
+| Caw | Q | |
+| Sound on/off | M | |
 | Debug readout | ` or F1 | |
 
 Stamina refills only while perched. Walking off a perch gives 100 ms of coyote time for a free takeoff. Holding flap lets you pass through perches; the ground always catches you.
@@ -53,6 +57,9 @@ All flight numbers are in `src/config.ts` (`FLIGHT`, `ZONES`, `CAMERA`), along w
 - `src/data/*.json`: also bands, items (names and flavor text)
 - `src/systems/lineage.ts`: clutches, names, mutations, best find
 - `src/systems/panels.ts`: clutch picker and Lineage Book
+- `src/systems/save.ts`: versioned localStorage save (`the-crow.save`) and `migrate()`. Bump `SAVE_VERSION` and add an upgrade step in `migrate()` whenever the save shape changes
+- `src/systems/sfx.ts`: placeholder WebAudio sounds (flap, pickup, deposit, hit, caw, resonant hum)
+- `src/scenes/TitleScene.ts`: title, Continue / New lineage
 - `src/scenes/LevelScene.ts`: one scene that runs any region, plus HUD and shelf
 - `src/systems/world.ts`: builds a region's art and perches from its layout
 - `src/systems/hazards.ts`: cat and car lane

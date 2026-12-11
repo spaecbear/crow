@@ -9,6 +9,8 @@ import { BANDS, bandFull, bandLevel, bandSteps, SEASONS, state } from '../system
 import { bestFind, hatchling, lookFor, makeClutch, CrowData } from '../systems/lineage';
 import { ClutchPanel, LineagePanel } from '../systems/panels';
 import { makeCrowView } from '../systems/crow';
+import { saveGame } from '../systems/save';
+import { sfx } from '../systems/sfx';
 import { RestorePipeline } from '../systems/restorePipeline';
 if (import.meta.env.DEV) (window as any).__state = state;
 import { buildWorld, perchBelow, Region } from '../systems/world';
@@ -96,6 +98,7 @@ export class LevelScene extends Phaser.Scene {
   private slowBtn: Phaser.GameObjects.GameObject[] = [];
   private modal: ClutchPanel | LineagePanel | null = null;
   private retiredPerch: Perch | null = null;
+  private autosave = 0;
 
   // HUD
   private staminaBar!: Phaser.GameObjects.Rectangle;
@@ -159,6 +162,7 @@ export class LevelScene extends Phaser.Scene {
     const [sx, sy] = r.spawns[this.spawnKey] ?? r.spawns.default;
     this.crow = new Crow(this, sx, sy, lookFor(state.crow));
     this.crow.placeOn(perchBelow(this.perches, sx, sy), sx, sy);
+    this.crow.onFlap = () => sfx.flap();
     if (this.spawnKey === 'right') this.crow.facing = -1;
     this.crow.update(0, this.controls, this.perches, this.zones);
     cam.startFollow(this.crow.view, true, CAMERA.lerp, CAMERA.lerp, 0, 10);
@@ -174,6 +178,15 @@ export class LevelScene extends Phaser.Scene {
     this.buildShelfPanel();
     this.input.keyboard!.on('keydown-BACKTICK', () => { this.showDebug = !this.showDebug; this.debug.setVisible(this.showDebug); });
     this.input.keyboard!.on('keydown-F1', () => { this.showDebug = !this.showDebug; this.debug.setVisible(this.showDebug); });
+
+    saveGame();
+    const onHide = () => { if (document.visibilityState === 'hidden') saveGame(); };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', saveGame);
+    this.events.once('shutdown', () => { document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', saveGame); });
+    this.input.keyboard!.on('keydown-M', () => this.toast(sfx.toggleMute() ? 'Sound off.' : 'Sound on.', 900));
+    this.input.on('pointerdown', () => sfx.unlock());
+    this.input.keyboard!.on('keydown', () => sfx.unlock());
 
     if (state.pendingToast) { this.toast(state.pendingToast); state.pendingToast = null; }
     else if (r.id === 'ashspire' && state.dayT === 0) this.toast(`Dawn. ${this.seasonName()} for ${state.crow.name}.\nBack before dusk.`);
@@ -331,6 +344,7 @@ export class LevelScene extends Phaser.Scene {
 
   private grab(p: Pickup) {
     state.carried = p.id;
+    sfx.pickup();
     p.destroy();
     this.pickups = this.pickups.filter(q => q !== p);
     const d = itemDef(p.id);
@@ -341,6 +355,7 @@ export class LevelScene extends Phaser.Scene {
     if (!state.carried) return;
     const p = new Pickup(this, state.carried, this.crow.x, this.crow.y - 4);
     p.vx = vx; p.vy = -40;
+    sfx.drop();
     this.pickups.push(p);
     state.carried = null;
   }
@@ -351,10 +366,12 @@ export class LevelScene extends Phaser.Scene {
     state.shelf.push(id);
     state.crow.found.push(id);
     this.refreshShelfDisplay();
+    sfx.deposit();
     const d = itemDef(id);
     if (d.rarity === 'resonant' && d.band) {
       const band = d.band as 'grey';
       this.restoreTo(band, bandLevel(band));
+      this.time.delayedCall(300, () => sfx.hum());
       if (bandFull(band)) {
         const key = this.sys.game.device.input.touch ? 'the slow button' : 'Shift';
         this.time.delayedCall(3600, () => this.toast(`The grey comes back as silver.\nTime bends a little in your wings. (${key})`, 4500));
@@ -366,6 +383,7 @@ export class LevelScene extends Phaser.Scene {
       this.toast(`${d.name} placed on the shelf.`, 1800);
     }
     this.cameras.main.flash(200, 255, 255, 255, false);
+    saveGame();
   }
 
   // ---------- Color restore ----------
@@ -434,9 +452,12 @@ export class LevelScene extends Phaser.Scene {
     this.crow.view.destroy();
     this.crow = new Crow(this, x, y, lookFor(chosen));
     this.crow.placeOn(perch, x, y);
+    this.crow.onFlap = () => sfx.flap();
     this.crow.update(0, this.controls, this.perches, this.zones);
     this.cameras.main.startFollow(this.crow.view, true, CAMERA.lerp, CAMERA.lerp, 0, 10);
     this.cameras.main.flash(300, 255, 255, 255, false);
+    saveGame();
+    sfx.hum();
     this.toast(`${chosen.name} takes the nest. Spring.\n${old.name} watches from the high branch.`, 4200);
   }
 
@@ -468,6 +489,7 @@ export class LevelScene extends Phaser.Scene {
     } else {
       state.pendingToast = `${home}\n${this.seasonName()} comes.`;
     }
+    saveGame();
     this.go('home', 'default');
   }
 
@@ -504,6 +526,7 @@ export class LevelScene extends Phaser.Scene {
       if (this.slowT === 0) this.slowCd = SLOW_TIME.cooldown;
     } else if (c.slowPressed && bandFull('grey') && this.slowCd === 0) {
       this.slowT = hatchling(state.crow.type).slowTime;
+      sfx.slow();
     }
     const wdt = this.slowT > 0 ? dt * SLOW_TIME.worldScale : dt;
 
@@ -527,6 +550,7 @@ export class LevelScene extends Phaser.Scene {
       if (hit && this.crow.bump(hit.x)) {
         this.dropCarried(Math.sign(this.crow.x - hit.x) * 40);
         this.cameras.main.shake(120, 0.006);
+        sfx.hit();
       }
     }
 
@@ -558,6 +582,10 @@ export class LevelScene extends Phaser.Scene {
 
     const cam = this.cameras.main;
     cam.followOffset.x = Phaser.Math.Linear(cam.followOffset.x, -this.crow.facing * CAMERA.lookAhead, 0.05);
+    // Caw (helpers come later; for now it is just the Crow's call).
+    if (c.cawPressed) sfx.caw();
+    this.autosave += dt;
+    if (this.autosave > 15) { this.autosave = 0; saveGame(); }
     this.updateHud();
   }
 }

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_H, GAME_W } from './config';
 import { BootScene } from './scenes/BootScene';
 import { LevelScene } from './scenes/LevelScene';
+import { TitleScene } from './scenes/TitleScene';
 import { RestorePipeline } from './systems/restorePipeline';
 
 const game = new Phaser.Game({
@@ -15,7 +16,7 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.NO_CENTER },
   // Listen on the full-screen container so taps in the letterbox bars still count.
   input: { activePointers: 3, touch: { target: 'game' }, mouse: { target: 'game' } },
-  scene: [BootScene, LevelScene],
+  scene: [BootScene, TitleScene, LevelScene],
   pipeline: { Restore: RestorePipeline } as any,
 });
 

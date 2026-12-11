@@ -9,8 +9,9 @@ export class BootScene extends Phaser.Scene {
     generateSprites(this);
     generateWorldSprites(this);
     if (!state.crow) state.crow = firstCrow();
-    // ?room=flighttest opens the step 1 test room.
-    const room = new URLSearchParams(location.search).get('room') ?? 'home';
-    this.scene.start('Level', { region: room });
+    // ?room=flighttest opens a room directly (skips the title).
+    const room = new URLSearchParams(location.search).get('room');
+    if (room) this.scene.start('Level', { region: room });
+    else this.scene.start('Title');
   }
 }

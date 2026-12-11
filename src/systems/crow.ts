@@ -41,6 +41,7 @@ export class Crow {
   private ignorePerch: Perch | null = null;
   private ignoreTimer = 0;
   invuln = 0;
+  onFlap: (() => void) | null = null;
   /** Set by the scene: world bounds the crow is kept inside (exits are handled by the scene). */
   bounds = { top: 8, bottom: 10000 };
 
@@ -95,7 +96,7 @@ export class Crow {
     this.vy = -impulse;
     this.vx += this.facing * FLIGHT.flapForwardBoost;
     this.flapCd = FLIGHT.flapCooldown;
-    this.flapAnim = 0.25;
+    this.flapAnim = 0.25; this.onFlap?.();
   }
 
   private leavePerch() {
@@ -112,14 +113,14 @@ export class Crow {
         this.coyote = 0;
         this.vy = -FLIGHT.takeoffImpulse;
         this.flapCd = FLIGHT.flapCooldown;
-        this.flapAnim = 0.25;
+        this.flapAnim = 0.25; this.onFlap?.();
       } else if (this.stamina >= FLIGHT.flapStaminaCost) {
         this.stamina -= FLIGHT.flapStaminaCost;
         this.vy = Math.min(this.vy, 0) - FLIGHT.flapImpulse * (this.vy > 0 ? 1 : 0.6);
         this.vy = Math.max(this.vy, -FLIGHT.flapImpulse * 1.15);
         this.vx += this.facing * FLIGHT.flapForwardBoost;
         this.flapCd = FLIGHT.flapCooldown;
-        this.flapAnim = 0.25;
+        this.flapAnim = 0.25; this.onFlap?.();
       }
     }
 

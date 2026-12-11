@@ -606,10 +606,55 @@ export class LevelScene extends Phaser.Scene {
     const n = state.lineage.length;
     const step = Math.min(12, (p.w - 8) / Math.max(1, n - 1));
     state.lineage.forEach((l, i) => {
-      const x = p.x + p.w - 6 - (n - 1 - i) * step;
-      const v = makeCrowView(this, lookFor(l)).container.setPosition(Math.round(x), p.y).setDepth(48);
-      (v.list as Phaser.GameObjects.Sprite[]).forEach(s => s.setFlipX(true));
+      const home = p.x + p.w - 6 - (n - 1 - i) * step;
+      const v = makeCrowView(this, lookFor(l)).container.setPosition(Math.round(home), p.y).setDepth(48);
+      const parts = v.list as Phaser.GameObjects.Sprite[];
       this.retiredViews.push(v);
+      this.animateElder(v, parts, home, p.x + 4, p.x + p.w - 4);
+    });
+  }
+
+  /**
+   * The murder: each retired crow idles on its own clock. Blinks, a shuffle along
+   * the branch and back, a turn, a wing ruffle, a preen (a little bow), then rests.
+   * Crow frames: 0-2 flap, 3 perched, 5-6 walk, 7 flare, 8 blink.
+   */
+  private animateElder(v: Phaser.GameObjects.Container, parts: Phaser.GameObjects.Sprite[], home: number, minX: number, maxX: number) {
+    let face = -1, x = home, act = 'rest', t = Phaser.Math.FloatBetween(0.5, 3), blink = Phaser.Math.FloatBetween(1, 4), k = 0, target = home;
+    const frame = (f: number) => parts.forEach(s => s.setFrame(f).setFlipX(face < 0));
+    frame(3);
+    this.animated.push(dt => {
+      if (!v.active) return;
+      t -= dt; k += dt; blink -= dt;
+      let f = 3, bob = 0;
+      if (act === 'rest') {
+        if (t <= 0) {
+          const r = Math.random();
+          act = r < 0.3 ? 'shuffle' : r < 0.5 ? 'turn' : r < 0.75 ? 'ruffle' : 'preen';
+          t = act === 'shuffle' ? 3 : act === 'ruffle' ? 0.45 : act === 'preen' ? 1.2 : 0.01;
+          k = 0;
+          if (act === 'shuffle') target = Phaser.Math.Clamp(home + Phaser.Math.Between(-10, 10), minX, maxX);
+        }
+      } else if (act === 'shuffle') {
+        // Hop-step toward a spot, then wander back home.
+        const d = target - x;
+        if (Math.abs(d) > 0.5) { face = Math.sign(d); x += Math.sign(d) * 10 * dt; f = Math.floor(k * 8) % 2 ? 5 : 6; }
+        else if (target !== home) { target = home; }
+        else { act = 'rest'; t = Phaser.Math.FloatBetween(2, 6); }
+      } else if (act === 'turn') {
+        face = -face; act = 'rest'; t = Phaser.Math.FloatBetween(1.5, 5);
+      } else if (act === 'ruffle') {
+        f = [0, 1, 2, 1][Math.floor(k * 9) % 4];
+        if (t <= 0) { act = 'rest'; t = Phaser.Math.FloatBetween(2, 6); }
+      } else if (act === 'preen') {
+        // Two little bows, head tucked toward the wing.
+        bob = Math.floor(k * 4) % 2;
+        if (t <= 0) { act = 'rest'; t = Phaser.Math.FloatBetween(2, 6); }
+      }
+      if (act === 'rest' && blink < 0.12) f = 8;
+      if (blink <= 0) blink = Phaser.Math.FloatBetween(2, 5);
+      frame(f);
+      v.setPosition(Math.round(x), this.retiredPerch!.y + bob);
     });
   }
 

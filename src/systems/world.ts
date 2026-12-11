@@ -76,24 +76,42 @@ export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
   for (const o of r.objects) {
     switch (o.type) {
       case 'tree': {
-        const tw = o.big ? 14 : 8;
+        const tw = o.big ? 18 : 8;
         tile(o.x - tw / 2, G - o.h, tw, o.h, 'bark', 10);
+        // Round the trunk: light down the left side, shade down the right.
+        line(o.x - tw / 2, G - o.h, 1, o.h, 0x8a5e3e, 10).setAlpha(0.7);
+        line(o.x + tw / 2 - 2, G - o.h, 2, o.h, 0x2a1c14, 10).setAlpha(0.45);
         line(o.x - tw / 2 - 1, G - o.h, 1, o.h, OUT, 10);
         line(o.x + tw / 2, G - o.h, 1, o.h, OUT, 10);
+        if (o.big) img(o.x, G + 1, 'roots', 10, 0.5, 1);
+        else img(o.x, G + 1, 'roots', 10, 0.5, 1).setScale(0.5);
+        // Leaves sway a pixel or so, each cluster on its own beat.
+        const sway = (im: Phaser.GameObjects.Image, amp = 1) => {
+          const x0 = im.x; let t = Math.random() * 6;
+          out.animated.push(dt => { t += dt; im.x = Math.round(x0 + Math.sin(t * 0.9) * amp); });
+          return im;
+        };
         for (const [dx, up, w] of o.branches as [number, number, number][]) {
           const bx = dx < 0 ? o.x - w : o.x;
           branch(bx, G - up, w, dx < 0);
           perch(bx, G - up, w, 'branch');
         }
         if (o.big) {
-          img(o.x - 34, G - o.h + 50, 'leaves-b', 9);
-          img(o.x + 36, G - o.h + 44, 'leaves-a', 9).setFlipX(true);
-          img(o.x - 30, G - o.h + 22, 'leaves-a', 9);
-          img(o.x + 30, G - o.h + 16, 'leaves-a', 9).setFlipX(true);
-          img(o.x + 2, G - o.h - 4, 'leaves-big', 9);
+          // Back layer, darker, behind the trunk: gives the crown depth.
+          for (const [dx, dy, k] of [[-40, 30, 'leaves-wide'], [38, 24, 'leaves-c'], [0, 6, 'leaves-wide'], [-8, 70, 'leaves-c']] as [number, number, string][])
+            sway(img(o.x + dx, G - o.h + dy, k, 8).setTint(0x8a9a8a), 0.6);
+          // Front clusters.
+          sway(img(o.x - 34, G - o.h + 50, 'leaves-b', 9));
+          sway(img(o.x + 36, G - o.h + 44, 'leaves-a', 9).setFlipX(true));
+          sway(img(o.x - 30, G - o.h + 22, 'leaves-a', 9));
+          sway(img(o.x + 30, G - o.h + 16, 'leaves-a', 9).setFlipX(true));
+          sway(img(o.x - 46, G - o.h + 80, 'leaves-c', 9).setFlipX(true));
+          sway(img(o.x + 48, G - o.h + 74, 'leaves-b', 9));
+          sway(img(o.x + 2, G - o.h - 4, 'leaves-big', 9));
         } else {
-          img(o.x - 10, G - o.h + 8, 'leaves-b', 9);
-          img(o.x + 4, G - o.h, 'leaves-a', 9).setFlipX(o.x % 2 === 0);
+          sway(img(o.x - 2, G - o.h + 4, 'leaves-c', 8).setTint(0x8a9a8a), 0.5);
+          sway(img(o.x - 10, G - o.h + 8, 'leaves-b', 9));
+          sway(img(o.x + 4, G - o.h, 'leaves-a', 9).setFlipX(o.x % 2 === 0));
         }
         break;
       }

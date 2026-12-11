@@ -122,14 +122,37 @@ export function roofs() {
 export function trees() {
   // Bark (tiles in both directions).
   const r = rng(3);
-  const bark = new Img(16, 16);
-  bark.rect(0, 0, 16, 16, '#5a3c2a');
-  for (let x = 0; x < 16; x++) {
-    const c = r();
-    if (c < 0.3) for (let y = 0; y < 16; y++) if (r() < 0.8) bark.px(x, y, '#3e2a20');
-    if (c > 0.85) for (let y = 0; y < 16; y++) if (r() < 0.6) bark.px(x, y, '#7a5236');
+  // Bark: wavy vertical ridges with dark furrows, a few knots and specks of moss.
+  const bark = new Img(16, 32);
+  bark.rect(0, 0, 16, 32, '#5a3c2a');
+  for (const fx of [2, 7, 12]) for (let y = 0; y < 32; y++) {
+    const x = fx + Math.round(Math.sin((y + fx * 3) * 0.4) * 1.2);
+    bark.px((x + 16) % 16, y, '#3a261c');
+    if (r() < 0.5) bark.px((x + 17) % 16, y, '#46301f');
+    bark.px((x + 15) % 16, y, '#6e4a32');
   }
+  for (let i = 0; i < 18; i++) bark.px(Math.floor(r() * 16), Math.floor(r() * 32), '#7a5236');
+  // A knot.
+  bark.rect(9, 18, 3, 4, '#3a261c'); bark.px(10, 19, '#24180f'); bark.px(10, 20, '#24180f'); bark.px(8, 19, '#7a5236');
+  for (let i = 0; i < 6; i++) bark.px(Math.floor(r() * 4), 6 + Math.floor(r() * 6), '#4a6a34');
   bark.save('bark.png');
+
+  // Root flare for the base of a trunk (drawn centered on the trunk).
+  const roots = new Img(64, 16);
+  for (let y = 0; y < 16; y++) {
+    const half = 9 + Math.pow(y / 15, 2.2) * 22;
+    for (let x = 0; x < 64; x++) {
+      const dx = x + 0.5 - 32;
+      if (Math.abs(dx) > half) continue;
+      // Root fingers spreading at the bottom.
+      if (y > 10 && Math.abs(dx) > 11 && (Math.floor(Math.abs(dx) / 4) % 2 === 1)) continue;
+      let c = dx < -half + 3 ? '#7a5236' : dx > half - 3 ? '#3a261c' : '#5a3c2a';
+      if ((x * 7 + y * 3) % 11 === 0) c = '#46301f';
+      roots.px(x, y, c);
+    }
+  }
+  roots.outline('#1c1824');
+  roots.save('roots.png');
 
   // Branch strip (tiles horizontally) and a leafy twig for the tip.
   const br = new Img(16, 4);
@@ -183,6 +206,8 @@ export function trees() {
   blob('leaves-a.png', 32, 26, 11);
   blob('leaves-b.png', 26, 22, 12);
   blob('leaves-big.png', 56, 44, 13);
+  blob('leaves-c.png', 40, 30, 14);
+  blob('leaves-wide.png', 72, 36, 15);
 }
 
 export function props() {

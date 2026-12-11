@@ -8,7 +8,7 @@ const IMAGES = [
   'pole', 'crossarm', 'lantern', 'pillar', 'pillar-cap', 'pillar-base', 'rune', 'nest', 'hollow', 'post',
   'street', 'grass', 'sky', 'bg-far', 'bg-town', 'bg-hills', 'bg-near-town', 'bg-near-hills',
   'glint', 'smoke', 'gust', 'car', 'font',
-  'shutter', 'windowbox', 'bracket', 'balcony', 'dormer', 'awning', 'ledge', 'quoin',
+  'roots', 'leaves-c', 'leaves-wide', 'shutter', 'windowbox', 'bracket', 'balcony', 'dormer', 'awning', 'ledge', 'quoin',
 ];
 const CROW_LAYERS = ['crow-body', 'crow-eyes', 'crow-tips', 'crow-sheen', 'crow-patch', 'crow-crest'];
 

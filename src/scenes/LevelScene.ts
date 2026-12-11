@@ -1,0 +1,397 @@
+import Phaser from 'phaser';
+import { CAMERA, FLIGHT, GAME_H, GAME_W } from '../config';
+import itemsData from '../data/items.json';
+import regionsData from '../data/regions.json';
+import { Crow, Perch, Zone } from '../systems/crow';
+import { Cat, CarLane, Hazard } from '../systems/hazards';
+import { Controls } from '../systems/input';
+import { state } from '../systems/state';
+if (import.meta.env.DEV) (window as any).__state = state;
+import { buildWorld, perchBelow, Region } from '../systems/world';
+
+interface ItemDef { id: string; name: string; rarity: string; band?: string; flavor: string }
+const ITEMS: ItemDef[] = itemsData as ItemDef[];
+const itemDef = (id: string) => ITEMS.find(i => i.id === id)!;
+const REGIONS = regionsData as unknown as Region[];
+const GREY_STEPS = 3;
+
+const FONT = { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', resolution: 4 };
+const GRAB_RANGE = 14;
+
+// Sky keyframes from dawn to dusk (the run timer).
+const SKY: [number, number][] = [[0, 0xc4b4ae], [0.2, 0xa8b0bc], [0.7, 0xa4acb8], [0.88, 0x9a8a92], [1, 0x5e5468]];
+function skyColor(t: number) {
+  for (let i = 1; i < SKY.length; i++) {
+    if (t <= SKY[i][0]) {
+      const [t0, c0] = SKY[i - 1], [t1, c1] = SKY[i];
+      const k = (t - t0) / (t1 - t0);
+      const a = Phaser.Display.Color.IntegerToColor(c0), b = Phaser.Display.Color.IntegerToColor(c1);
+      const c = Phaser.Display.Color.Interpolate.ColorWithColor(a, b, 1, k);
+      return Phaser.Display.Color.GetColor(c.r, c.g, c.b);
+    }
+  }
+  return SKY[SKY.length - 1][1];
+}
+
+class Pickup {
+  vy = 0;
+  vx = 0;
+  resting: Perch | null = null;
+  sprite: Phaser.GameObjects.Image;
+  glint: Phaser.GameObjects.Image | null = null;
+  private t = Math.random() * 3;
+  constructor(scene: Phaser.Scene, public id: string, public x: number, public y: number) {
+    this.sprite = scene.add.image(x, y, `item-${id}`).setOrigin(0.5, 1).setDepth(30);
+    if (itemDef(id).rarity === 'resonant') this.glint = scene.add.image(x, y - 6, 'glint').setDepth(31).setAlpha(0);
+  }
+  update(dt: number, perches: Perch[]) {
+    if (!this.resting) {
+      const prevY = this.y;
+      this.vy = Math.min(200, this.vy + 400 * dt);
+      this.x += this.vx * dt;
+      this.vx *= 0.98;
+      this.y += this.vy * dt;
+      for (const p of perches) {
+        if (this.x >= p.x && this.x <= p.x + p.w && prevY <= p.y && this.y >= p.y) { this.y = p.y; this.resting = p; break; }
+      }
+    }
+    this.t += dt;
+    const bob = this.resting ? Math.round(Math.sin(this.t * 3) * 0.6) : 0;
+    this.sprite.setPosition(Math.round(this.x), Math.round(this.y) + bob - 1);
+    if (this.glint) {
+      const k = (this.t % 2.2) / 2.2;
+      this.glint.setPosition(Math.round(this.x) + 3, Math.round(this.y) - 8).setAlpha(k < 0.25 ? Math.sin(k / 0.25 * Math.PI) : 0);
+    }
+  }
+  destroy() { this.sprite.destroy(); this.glint?.destroy(); }
+}
+
+export class LevelScene extends Phaser.Scene {
+  private region!: Region;
+  private spawnKey = 'default';
+  private crow!: Crow;
+  private controls!: Controls;
+  private perches: Perch[] = [];
+  private zones: Zone[] = [];
+  private hazards: Hazard[] = [];
+  private pickups: Pickup[] = [];
+  private animated: ((dt: number) => void)[] = [];
+  private nest: Perch | null = null;
+  private shelfAnchor: { x: number; y: number } | null = null;
+  private shelfIcons: Phaser.GameObjects.Image[] = [];
+  private sky!: Phaser.GameObjects.Rectangle;
+  private leaving = false;
+  private duskWarned = false;
+
+  // HUD
+  private staminaBar!: Phaser.GameObjects.Rectangle;
+  private carrySlot!: Phaser.GameObjects.Image;
+  private sun?: Phaser.GameObjects.Arc;
+  private dayText!: Phaser.GameObjects.Text;
+  private toastText!: Phaser.GameObjects.Text;
+  private grabHint!: Phaser.GameObjects.Text;
+  private debug!: Phaser.GameObjects.Text;
+  private showDebug = false;
+
+  // Shelf panel
+  private shelfPanel!: Phaser.GameObjects.Container;
+  private shelfOpen = false;
+  private shelfSel = 0;
+  private shelfSlots: { frame: Phaser.GameObjects.Rectangle; icon: Phaser.GameObjects.Image }[] = [];
+  private shelfName!: Phaser.GameObjects.Text;
+  private shelfFlavor!: Phaser.GameObjects.Text;
+  private shelfTitle!: Phaser.GameObjects.Text;
+
+  constructor() { super('Level'); }
+
+  init(data: { region?: string; spawn?: string }) {
+    this.region = REGIONS.find(r => r.id === (data.region ?? 'home'))!;
+    this.spawnKey = data.spawn ?? 'default';
+    this.leaving = false;
+    this.duskWarned = false;
+    this.shelfOpen = false;
+    this.pickups = []; this.hazards = []; this.shelfIcons = []; this.shelfSlots = [];
+  }
+
+  create() {
+    const r = this.region;
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, r.width, r.height);
+    cam.roundPixels = true;
+    this.sky = this.add.rectangle(0, 0, GAME_W, GAME_H, skyColor(state.dayT)).setOrigin(0).setScrollFactor(0).setDepth(0);
+
+    const w = buildWorld(this, r);
+    this.perches = w.perches; this.zones = w.zones; this.animated = w.animated;
+    this.nest = w.nest; this.shelfAnchor = w.shelfAnchor;
+    for (const roof of w.catRoofs) this.hazards.push(new Cat(this, roof));
+    if (w.carLane) this.hazards.push(new CarLane(this, r.width, r.groundY));
+
+    // Items not yet on the shelf (or in the beak) wait at their spawn points.
+    for (const s of r.items) {
+      if (state.shelf.includes(s.id) || state.carried === s.id) continue;
+      const y = r.groundY - s.up;
+      const p = new Pickup(this, s.id, s.x, y);
+      const under = perchBelow(this.perches, s.x, y);
+      if (under) { p.y = under.y; p.resting = under; }
+      this.pickups.push(p);
+    }
+    this.refreshShelfDisplay();
+
+    this.controls = new Controls(this);
+    const [sx, sy] = r.spawns[this.spawnKey] ?? r.spawns.default;
+    this.crow = new Crow(this, sx, sy, { body: 0xffffff, eyes: 0xffffff, tips: null, sheen: 0x55556a });
+    this.crow.placeOn(perchBelow(this.perches, sx, sy), sx, sy);
+    if (this.spawnKey === 'right') this.crow.facing = -1;
+    this.crow.update(0, this.controls, this.perches, this.zones);
+    cam.startFollow(this.crow.view, true, CAMERA.lerp, CAMERA.lerp, 0, 10);
+    cam.fadeIn(250);
+
+    this.buildHud();
+    this.buildShelfPanel();
+    this.input.keyboard!.on('keydown-BACKTICK', () => { this.showDebug = !this.showDebug; this.debug.setVisible(this.showDebug); });
+    this.input.keyboard!.on('keydown-F1', () => { this.showDebug = !this.showDebug; this.debug.setVisible(this.showDebug); });
+
+    if (state.pendingToast) { this.toast(state.pendingToast); state.pendingToast = null; }
+    else if (r.id === 'ashspire' && state.dayT === 0) this.toast(`Dawn, day ${state.day}. Back before dusk.`);
+  }
+
+  // ---------- HUD ----------
+  private buildHud() {
+    const hud = (o: Phaser.GameObjects.GameObject & { setScrollFactor: (n: number) => any; setDepth: (n: number) => any }, d = 900) => o.setScrollFactor(0).setDepth(d);
+    hud(this.add.rectangle(6, 6, 52, 6, 0x000000, 0.5).setOrigin(0));
+    this.staminaBar = hud(this.add.rectangle(7, 7, 50, 4, 0xf2f2f2).setOrigin(0), 901);
+    hud(this.add.rectangle(68, 9, 13, 13, 0x000000, 0.5).setStrokeStyle(1, 0xffffff, 0.4));
+    this.carrySlot = hud(this.add.image(68, 9, 'px').setVisible(false), 901);
+
+    if (this.region.dayTimer) {
+      hud(this.add.rectangle(GAME_W - 70, 7, 64, 4, 0x000000, 0.45).setOrigin(0));
+      hud(this.add.rectangle(GAME_W - 70 + 64 * 0.88, 7, 64 * 0.12, 4, 0x5e5468, 0.8).setOrigin(0), 901);
+      this.sun = hud(this.add.circle(GAME_W - 70, 9, 3, 0xfff4d0), 902);
+    }
+    this.dayText = hud(this.add.text(GAME_W - 6, this.region.dayTimer ? 14 : 4, '', FONT).setOrigin(1, 0).setAlpha(0.8));
+
+    this.toastText = hud(this.add.text(GAME_W / 2, GAME_H - 30, '', { ...FONT, align: 'center', wordWrap: { width: 260 } })
+      .setOrigin(0.5, 1).setAlpha(0).setShadow(1, 1, '#000', 0), 905);
+    this.grabHint = this.add.text(0, 0, 'E', FONT).setOrigin(0.5, 1).setDepth(60).setVisible(false).setShadow(1, 1, '#000', 0);
+    this.debug = hud(this.add.text(6, 24, '', FONT).setShadow(1, 1, '#000', 0).setVisible(this.showDebug));
+
+    // Touch buttons
+    if (this.sys.game.device.input.touch) {
+      const mkBtn = (x: number, y: number, label: string, action: 'grab' | 'shelf', r = 11) => {
+        const c = hud(this.add.circle(x, y, r, 0xffffff, 0.15).setStrokeStyle(1, 0xffffff, 0.4), 950);
+        hud(this.add.text(x, y, label, FONT).setOrigin(0.5), 951);
+        this.controls.bindButton(c, action);
+      };
+      mkBtn(GAME_W - 18, GAME_H - 20, 'grab', 'grab', 13);
+      mkBtn(GAME_W - 16, 34, 'shelf', 'shelf', 10);
+      this.grabHint.setText('grab');
+    }
+  }
+
+  private toastTween?: Phaser.Tweens.TweenChain;
+  private toast(msg: string, hold = 3200) {
+    this.toastTween?.stop();
+    this.toastText.setText(msg).setAlpha(0);
+    this.toastTween = this.tweens.chain({ targets: this.toastText, tweens: [
+      { alpha: 1, duration: 250 }, { alpha: 1, duration: hold }, { alpha: 0, duration: 600 },
+    ] });
+  }
+
+  private updateHud() {
+    const s = this.crow.stamina / FLIGHT.staminaMax;
+    this.staminaBar.width = 50 * s;
+    this.staminaBar.fillColor = s < FLIGHT.flapStaminaCost / FLIGHT.staminaMax ? 0xd06050 : 0xf2f2f2;
+    if (state.carried) this.carrySlot.setTexture(`item-${state.carried}`).setVisible(true);
+    else this.carrySlot.setVisible(false);
+    if (this.sun) this.sun.x = GAME_W - 70 + 64 * state.dayT;
+    this.dayText.setText(`Day ${state.day}`);
+    if (this.showDebug) {
+      const c = this.crow;
+      const st = c.perch ? `perched (${c.perch.kind})` : c.inUpdraft ? 'updraft' : c.gliding ? 'gliding' : 'flying';
+      this.debug.setText(`${st}\nx ${c.x | 0} y ${c.y | 0}\nfps ${this.game.loop.actualFps.toFixed(0)}`);
+    }
+  }
+
+  private refreshShelfDisplay() {
+    this.shelfIcons.forEach(i => i.destroy());
+    this.shelfIcons = [];
+    if (!this.shelfAnchor) return;
+    state.shelf.forEach((id, i) => {
+      const col = i % 5, row = Math.floor(i / 5);
+      this.shelfIcons.push(this.add.image(this.shelfAnchor!.x - 20 + col * 10, this.shelfAnchor!.y + row * 11, `item-${id}`)
+        .setOrigin(0.5, 1).setDepth(14));
+    });
+  }
+
+  // ---------- Shelf panel ----------
+  private buildShelfPanel() {
+    const c = this.add.container(0, 0).setScrollFactor(0).setDepth(980).setVisible(false);
+    const dim = this.add.rectangle(0, 0, GAME_W, GAME_H, 0x000000, 0.55).setOrigin(0).setInteractive();
+    dim.on('pointerdown', (_p: unknown, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); this.closeShelf(); });
+    const panel = this.add.rectangle(GAME_W / 2, GAME_H / 2, 232, 140, 0x2a2826, 0.96).setStrokeStyle(1, 0x8a847c).setInteractive();
+    panel.on('pointerdown', (_p: unknown, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => ev.stopPropagation());
+    this.shelfTitle = this.add.text(GAME_W / 2, 26, '', FONT).setOrigin(0.5, 0);
+    c.add([dim, panel, this.shelfTitle]);
+    for (let i = 0; i < ITEMS.length; i++) {
+      const x = GAME_W / 2 - 80 + (i % 5) * 40, y = 56 + Math.floor(i / 5) * 30;
+      const frame = this.add.rectangle(x, y, 24, 24, 0x000000, 0.35).setStrokeStyle(1, 0x6a6460).setInteractive();
+      frame.on('pointerdown', (_p: unknown, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); this.shelfSel = i; this.refreshShelfPanel(); });
+      const icon = this.add.image(x, y, 'px').setScale(2);
+      c.add([frame, icon]);
+      this.shelfSlots.push({ frame, icon });
+    }
+    this.shelfName = this.add.text(GAME_W / 2, 112, '', FONT).setOrigin(0.5, 0);
+    this.shelfFlavor = this.add.text(GAME_W / 2, 124, '', { ...FONT, color: '#c8c4bc', align: 'center', wordWrap: { width: 210 } }).setOrigin(0.5, 0);
+    const hint = this.add.text(GAME_W / 2, GAME_H - 32, 'A/D browse   T close', { ...FONT, color: '#8a847c' }).setOrigin(0.5, 0);
+    if (this.sys.game.device.input.touch) hint.setText('tap outside to close');
+    c.add([this.shelfName, this.shelfFlavor, hint]);
+    c.setScrollFactor(0, 0, true);
+    this.shelfPanel = c;
+  }
+
+  private openShelf() {
+    this.shelfOpen = true;
+    this.toastTween?.stop(); this.toastText.setAlpha(0);
+    this.shelfSel = Math.max(0, state.shelf.length - 1);
+    this.refreshShelfPanel();
+    this.shelfPanel.setVisible(true);
+  }
+  private closeShelf() { this.shelfOpen = false; this.shelfPanel.setVisible(false); }
+
+  private refreshShelfPanel() {
+    this.shelfTitle.setText(`Treasure shelf  ${state.shelf.length}/${ITEMS.length}`);
+    this.shelfSlots.forEach((s, i) => {
+      const id = state.shelf[i];
+      if (id) s.icon.setTexture(`item-${id}`).setVisible(true); else s.icon.setVisible(false);
+      s.frame.setStrokeStyle(1, i === this.shelfSel ? 0xffffff : 0x6a6460);
+    });
+    const id = state.shelf[this.shelfSel];
+    if (id) { const d = itemDef(id); this.shelfName.setText(d.name); this.shelfFlavor.setText(d.flavor); }
+    else { this.shelfName.setText(state.shelf.length ? '' : 'Nothing yet.'); this.shelfFlavor.setText(state.shelf.length ? '' : 'Bring shinies back to the nest.'); }
+  }
+
+  // ---------- Items ----------
+  private nearestPickup() {
+    let best: Pickup | null = null, bd = GRAB_RANGE;
+    for (const p of this.pickups) {
+      const d = Phaser.Math.Distance.Between(this.crow.x, this.crow.y - 4, p.x, p.y - 4);
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+
+  private grab(p: Pickup) {
+    state.carried = p.id;
+    p.destroy();
+    this.pickups = this.pickups.filter(q => q !== p);
+    const d = itemDef(p.id);
+    this.toast(`${d.name}\n${d.flavor}`);
+  }
+
+  private dropCarried(vx = 0) {
+    if (!state.carried) return;
+    const p = new Pickup(this, state.carried, this.crow.x, this.crow.y - 4);
+    p.vx = vx; p.vy = -40;
+    this.pickups.push(p);
+    state.carried = null;
+  }
+
+  private deposit() {
+    const id = state.carried!;
+    state.carried = null;
+    state.shelf.push(id);
+    this.refreshShelfDisplay();
+    const d = itemDef(id);
+    if (d.rarity === 'resonant' && d.band === 'grey') {
+      const n = state.shelf.filter(s => itemDef(s).band === 'grey').length;
+      this.toast(`${d.name} placed in the nest.\nSomething grey stirs. ${n}/${GREY_STEPS}`);
+    } else {
+      this.toast(`${d.name} placed on the shelf.`, 1800);
+    }
+    this.cameras.main.flash(200, 255, 255, 255, false);
+  }
+
+  // ---------- Flow ----------
+  private go(region: string, spawn: string) {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.cameras.main.fadeOut(220, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Level', { region, spawn }));
+  }
+
+  private dusk() {
+    if (this.leaving) return;
+    state.dayT = 0;
+    state.day += 1;
+    const d = state.carried ? itemDef(state.carried).name.toLowerCase() : null;
+    state.pendingToast = d ? `Dusk. You glide home with the ${d}.` : 'Dusk. You glide home.';
+    this.go('home', 'default');
+  }
+
+  update(_t: number, deltaMs: number) {
+    const dt = Math.min(deltaMs / 1000, 1 / 30);
+    this.controls.update();
+    const c = this.controls;
+
+    if (this.shelfOpen) {
+      if (c.leftPressed) this.shelfSel = (this.shelfSel + ITEMS.length - 1) % ITEMS.length;
+      if (c.rightPressed) this.shelfSel = (this.shelfSel + 1) % ITEMS.length;
+      if (c.leftPressed || c.rightPressed) this.refreshShelfPanel();
+      if (c.shelfPressed || c.grabPressed) this.closeShelf();
+      return;
+    }
+    if (c.shelfPressed) { this.openShelf(); return; }
+    if (this.leaving) return;
+
+    this.crow.update(dt, c, this.perches, this.zones);
+    const r = this.region;
+
+    // Exits and side walls
+    if (this.crow.x < 0) {
+      if (r.exits.left) return this.go(r.exits.left.to, r.exits.left.spawn);
+      this.crow.x = 0; this.crow.vx = Math.max(0, this.crow.vx);
+    }
+    if (this.crow.x > r.width) {
+      if (r.exits.right) return this.go(r.exits.right.to, r.exits.right.spawn);
+      this.crow.x = r.width; this.crow.vx = Math.min(0, this.crow.vx);
+    }
+
+    // Hazards: a hit drops what you carry and knocks you down a level.
+    for (const h of this.hazards) {
+      h.update(dt, this.crow);
+      const hit = this.crow.invuln === 0 ? h.hits(this.crow.hitbox) : null;
+      if (hit && this.crow.bump(hit.x)) {
+        this.dropCarried(Math.sign(this.crow.x - hit.x) * 40);
+        this.cameras.main.shake(120, 0.006);
+      }
+    }
+
+    for (const p of this.pickups) p.update(dt, this.perches);
+    for (const a of this.animated) a(dt);
+
+    // Grab / drop / deposit
+    const near = state.carried ? null : this.nearestPickup();
+    this.grabHint.setVisible(!!near);
+    if (near) this.grabHint.setPosition(Math.round(near.x), Math.round(near.y) - 10);
+    const onNest = !!this.nest && this.crow.perch === this.nest;
+    if (state.carried && onNest) this.deposit();
+    else if (c.grabPressed) {
+      if (near) this.grab(near);
+      else if (state.carried && !this.nest) this.dropCarried(this.crow.vx * 0.5);
+    }
+
+    // Day timer
+    if (r.dayTimer) {
+      state.dayT = Math.min(1, state.dayT + dt / (r.dayLengthSec ?? 240));
+      this.sky.fillColor = skyColor(state.dayT);
+      if (state.dayT >= 1) this.dusk();
+      else if (state.dayT > 0.88 && !this.duskWarned) { this.duskWarned = true; this.toast('The light is going. Head home.'); }
+    } else {
+      this.sky.fillColor = skyColor(Math.min(state.dayT, 0.5));
+    }
+
+    const cam = this.cameras.main;
+    cam.followOffset.x = Phaser.Math.Linear(cam.followOffset.x, -this.crow.facing * CAMERA.lookAhead, 0.05);
+    this.updateHud();
+  }
+}

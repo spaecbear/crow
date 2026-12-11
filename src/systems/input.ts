@@ -10,8 +10,13 @@ export class Controls {
   grabPressed = false;
   slowPressed = false;
   cawPressed = false;
+  shelfPressed = false;
+  leftPressed = false;
+  rightPressed = false;
 
   private keys: Record<string, Phaser.Input.Keyboard.Key>;
+  /** Key presses seen since last update (Phaser's JustDown drops taps shorter than a frame). */
+  private pressed = new Set<string>();
   private steerPointer: Phaser.Input.Pointer | null = null;
   private steerOrigin = new Phaser.Math.Vector2();
   private flapPointers = new Set<number>();
@@ -19,6 +24,7 @@ export class Controls {
   private touchGrab = false;
   private touchSlow = false;
   private touchCaw = false;
+  private touchShelf = false;
   private buttonPointers = new Set<number>();
   readonly stick: Phaser.GameObjects.Container;
   private knob: Phaser.GameObjects.Arc;
@@ -26,7 +32,13 @@ export class Controls {
 
   constructor(private scene: Phaser.Scene) {
     const kb = scene.input.keyboard!;
-    this.keys = kb.addKeys('SPACE,W,UP,A,D,LEFT,RIGHT,E,SHIFT,Q') as Record<string, Phaser.Input.Keyboard.Key>;
+    kb.addCapture('TAB,SPACE');
+    this.keys = kb.addKeys('SPACE,W,UP,A,D,LEFT,RIGHT,E,SHIFT,Q,T,TAB') as Record<string, Phaser.Input.Keyboard.Key>;
+    const names = new Map(Object.entries(this.keys).map(([n, k]) => [k.keyCode, n]));
+    kb.on('keydown', (e: KeyboardEvent) => {
+      const n = names.get(e.keyCode);
+      if (n && !e.repeat) this.pressed.add(n);
+    });
     scene.input.addPointer(2);
 
     const base = scene.add.circle(0, 0, 16, 0xffffff, 0.12).setStrokeStyle(1, 0xffffff, 0.3);
@@ -65,7 +77,7 @@ export class Controls {
   }
 
   /** Register an on-screen button so its touches don't count as flap/steer. */
-  bindButton(obj: Phaser.GameObjects.GameObject, action: 'grab' | 'slow' | 'caw') {
+  bindButton(obj: Phaser.GameObjects.GameObject, action: 'grab' | 'slow' | 'caw' | 'shelf') {
     obj.setInteractive();
     obj.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
       this.buttonPointers.add(p.id);
@@ -74,13 +86,14 @@ export class Controls {
       if (action === 'grab') this.touchGrab = true;
       if (action === 'slow') this.touchSlow = true;
       if (action === 'caw') this.touchCaw = true;
+      if (action === 'shelf') this.touchShelf = true;
       ev.stopPropagation();
     });
   }
 
   update() {
     const k = this.keys;
-    const J = Phaser.Input.Keyboard.JustDown;
+    const J = (key: Phaser.Input.Keyboard.Key) => this.pressed.has(Object.keys(this.keys).find(n => this.keys[n] === key)!);
     let s = 0;
     if (k.A.isDown || k.LEFT.isDown) s -= 1;
     if (k.D.isDown || k.RIGHT.isDown) s += 1;
@@ -99,7 +112,11 @@ export class Controls {
     this.grabPressed = J(k.E) || this.touchGrab;
     this.slowPressed = J(k.SHIFT) || this.touchSlow;
     this.cawPressed = J(k.Q) || this.touchCaw;
+    this.shelfPressed = J(k.T) || J(k.TAB) || this.touchShelf;
+    this.leftPressed = J(k.A) || J(k.LEFT);
+    this.rightPressed = J(k.D) || J(k.RIGHT);
 
-    this.touchFlapEdge = this.touchGrab = this.touchSlow = this.touchCaw = false;
+    this.touchFlapEdge = this.touchGrab = this.touchSlow = this.touchCaw = this.touchShelf = false;
+    this.pressed.clear();
   }
 }

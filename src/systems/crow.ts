@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { FLIGHT, ZONES } from '../config';
 import { Controls } from './input';
 
-export type PerchKind = 'branch' | 'wire' | 'roof' | 'ground';
+export type PerchKind = 'branch' | 'wire' | 'roof' | 'ground' | 'nest';
 export interface Perch { x: number; y: number; w: number; kind: PerchKind }
 export interface Zone { x: number; y: number; w: number; h: number; type: 'updraft' | 'gust'; dir?: number }
 
@@ -23,6 +23,9 @@ export class Crow {
   private lastPerch: Perch | null = null;
   private ignorePerch: Perch | null = null;
   private ignoreTimer = 0;
+  invuln = 0;
+  /** Set by the scene: world bounds the crow is kept inside (exits are handled by the scene). */
+  bounds = { top: 8, bottom: 10000 };
 
   readonly view: Phaser.GameObjects.Container;
   private layers: Phaser.GameObjects.Sprite[];
@@ -43,12 +46,15 @@ export class Crow {
     this.coyote = Math.max(0, this.coyote - dt);
     this.ignoreTimer = Math.max(0, this.ignoreTimer - dt);
     if (this.ignoreTimer === 0) this.ignorePerch = null;
+    this.invuln = Math.max(0, this.invuln - dt);
     if (c.steer !== 0) this.facing = Math.sign(c.steer);
 
     if (this.perch) this.updatePerched(dt, c);
     else this.updateAir(dt, c, perches, zones);
 
+    if (this.y < this.bounds.top) { this.y = this.bounds.top; this.vy = Math.max(this.vy, 0); }
     this.view.setPosition(Math.round(this.x), Math.round(this.y));
+    this.view.setAlpha(this.invuln > 0 && Math.floor(this.invuln * 12) % 2 === 0 ? 0.35 : 1);
     this.animate(dt);
   }
 
@@ -169,11 +175,26 @@ export class Crow {
   }
 
   /** Cozy hit: knock the crow down a level. Used by hazards in later steps. */
-  bump() {
-    this.perch = null;
-    this.vy = 60;
-    this.vx = -this.facing * 60;
+  bump(fromX: number) {
+    if (this.invuln > 0) return false;
+    if (this.perch) this.leavePerch();
+    this.ignoreTimer = 0.35; // fall past the perch we were on
+    const away = Math.sign(this.x - fromX) || -this.facing;
+    this.vy = 70;
+    this.vx = away * 90;
+    this.invuln = 1.5;
+    this.flapCd = 0.3;
+    return true;
   }
+
+  /** Teleport and perch (used for scene entry). */
+  placeOn(p: Perch | null, x: number, y: number) {
+    this.x = x; this.y = y; this.vx = 0; this.vy = 0;
+    this.perch = null; this.ignorePerch = null;
+    if (p) this.land(p);
+  }
+
+  get hitbox() { return { x: this.x - 5, y: this.y - 11, w: 10, h: 9 }; }
 
   private animTimer = 0;
   private animate(dt: number) {

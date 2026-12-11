@@ -1,3 +1,84 @@
 [
-  { "id": "ashspire", "name": "Ashspire", "gate": null, "screensWide": 6, "dayLengthSec": 240 }
+  {
+    "id": "home",
+    "name": "Home Tree",
+    "width": 640, "height": 360, "groundY": 348,
+    "dayTimer": false,
+    "ground": "grass",
+    "exits": { "right": { "to": "ashspire", "spawn": "left" } },
+    "spawns": { "default": [212, 178], "right": [600, 300] },
+    "objects": [
+      { "type": "tree", "x": 200, "h": 320, "big": true,
+        "branches": [[-44, 40, 44], [0, 78, 50], [-50, 118, 50], [0, 200, 52], [-46, 236, 46], [0, 290, 40]] },
+      { "type": "nest", "x": 186, "up": 166, "w": 42 },
+      { "type": "retiredBranch", "x": 150, "up": 300, "w": 50 },
+      { "type": "perch", "x": 360, "up": 60, "w": 30, "kind": "branch", "post": true },
+      { "type": "perch", "x": 470, "up": 40, "w": 24, "kind": "branch", "post": true },
+      { "type": "perch", "x": 590, "up": 48, "w": 30, "kind": "branch", "post": true },
+      { "type": "sign", "x": 610, "up": 20, "text": "Ashspire >" }
+    ],
+    "items": []
+  },
+  {
+    "id": "ashspire",
+    "name": "Ashspire",
+    "width": 1920, "height": 360, "groundY": 348,
+    "dayTimer": true, "dayLengthSec": 240,
+    "ground": "street",
+    "exits": { "left": { "to": "home", "spawn": "right" } },
+    "spawns": { "default": [40, 228], "left": [40, 228] },
+    "objects": [
+      { "type": "tree", "x": 40, "h": 160, "branches": [[-30, 50, 30], [0, 92, 40], [-34, 120, 34]] },
+      { "type": "carLane" },
+      { "type": "house", "x": 150, "w": 100, "h": 90, "timber": true },
+      { "type": "house", "x": 270, "w": 80, "h": 130, "chimney": true },
+      { "type": "poles", "x1": 380, "x2": 560, "h": 120, "wires": [112, 92] },
+      { "type": "house", "x": 590, "w": 150, "h": 110, "timber": true, "chimney": true, "cat": true, "label": "tavern" },
+      { "type": "lantern", "x": 760, "up": 150 },
+      { "type": "lantern", "x": 800, "up": 172 },
+      { "type": "lantern", "x": 840, "up": 150 },
+      { "type": "pillar", "x": 960, "h": 250 },
+      { "type": "house", "x": 1040, "w": 120, "h": 100, "chimney": true },
+      { "type": "gust", "x": 1100, "up": 260, "w": 200, "h": 80, "dir": -1 },
+      { "type": "tree", "x": 1220, "h": 150, "branches": [[-28, 60, 28], [0, 96, 36], [-32, 128, 32]] },
+      { "type": "poles", "x1": 1300, "x2": 1480, "h": 130, "wires": [122, 100] },
+      { "type": "house", "x": 1510, "w": 110, "h": 140, "timber": true, "cat": true },
+      { "type": "house", "x": 1650, "w": 90, "h": 180, "chimney": true },
+      { "type": "perch", "x": 1676, "up": 304, "w": 34, "kind": "branch" },
+      { "type": "tree", "x": 1830, "h": 170, "branches": [[-30, 70, 30], [0, 110, 40], [-34, 146, 34]] }
+    ],
+    "items": [
+      { "id": "worn_river_stone", "x": 962, "up": 256 },
+      { "id": "grey_feather", "x": 1696, "up": 310 },
+      { "id": "pewter_mug_lid", "x": 700, "up": 120 },
+      { "id": "bottle_cap", "x": 500, "up": 2 },
+      { "id": "lost_button", "x": 470, "up": 114 },
+      { "id": "copper_coin", "x": 806, "up": 174 },
+      { "id": "small_key", "x": 1238, "up": 100 },
+      { "id": "glass_bead", "x": 190, "up": 100 },
+      { "id": "tin_ring", "x": 1440, "up": 124 },
+      { "id": "foil_scrap", "x": 1580, "up": 150 }
+    ]
+  },
+  {
+    "id": "flighttest",
+    "name": "Flight test",
+    "width": 960, "height": 360, "groundY": 348,
+    "dayTimer": false,
+    "ground": "grass",
+    "exits": {},
+    "spawns": { "default": [50, 198] },
+    "objects": [
+      { "type": "tree", "x": 60, "h": 200, "branches": [[-30, 150, 40], [10, 110, 44], [-26, 70, 36], [6, 30, 30]] },
+      { "type": "poles", "x1": 230, "x2": 400, "h": 120, "wires": [112, 96] },
+      { "type": "tree", "x": 330, "h": 70, "branches": [[-20, 50, 30], [8, 28, 26]] },
+      { "type": "house", "x": 470, "w": 110, "h": 80 },
+      { "type": "house", "x": 600, "w": 90, "h": 130, "chimney": true },
+      { "type": "perch", "x": 660, "up": 308, "w": 40, "kind": "branch" },
+      { "type": "house", "x": 780, "w": 140, "h": 60 },
+      { "type": "lantern", "x": 870, "up": 228 },
+      { "type": "gust", "x": 760, "up": 208, "w": 180, "h": 80, "dir": -1 }
+    ],
+    "items": []
+  }
 ]

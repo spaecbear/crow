@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_H, GAME_W } from './config';
 import { BootScene } from './scenes/BootScene';
-import { FlightTestScene } from './scenes/FlightTestScene';
+import { LevelScene } from './scenes/LevelScene';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -14,7 +14,7 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.NO_CENTER },
   // Listen on the full-screen container so taps in the letterbox bars still count.
   input: { activePointers: 3, touch: { target: 'game' }, mouse: { target: 'game' } },
-  scene: [BootScene, FlightTestScene],
+  scene: [BootScene, LevelScene],
 });
 
 // Integer scaling with letterboxing (the #game flex container centers the canvas).

@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
-import { CAMERA, FLIGHT, GAME_H, GAME_W } from '../config';
+import { CAMERA, FLIGHT, GAME_H, GAME_W, SLOW_TIME } from '../config';
 import itemsData from '../data/items.json';
 import regionsData from '../data/regions.json';
 import { Crow, Perch, Zone } from '../systems/crow';
 import { Cat, CarLane, Hazard } from '../systems/hazards';
 import { Controls } from '../systems/input';
-import { state } from '../systems/state';
+import { BANDS, bandFull, bandLevel, bandSteps, state } from '../systems/state';
+import { RestorePipeline } from '../systems/restorePipeline';
 if (import.meta.env.DEV) (window as any).__state = state;
 import { buildWorld, perchBelow, Region } from '../systems/world';
 
@@ -13,13 +14,12 @@ interface ItemDef { id: string; name: string; rarity: string; band?: string; fla
 const ITEMS: ItemDef[] = itemsData as ItemDef[];
 const itemDef = (id: string) => ITEMS.find(i => i.id === id)!;
 const REGIONS = regionsData as unknown as Region[];
-const GREY_STEPS = 3;
 
 const FONT = { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', resolution: 4 };
 const GRAB_RANGE = 14;
 
 // Sky keyframes from dawn to dusk (the run timer).
-const SKY: [number, number][] = [[0, 0xc4b4ae], [0.2, 0xa8b0bc], [0.7, 0xa4acb8], [0.88, 0x9a8a92], [1, 0x5e5468]];
+const SKY: [number, number][] = [[0, 0xe4b89c], [0.2, 0x92b8e4], [0.7, 0x8eb2e0], [0.88, 0xc88a7a], [1, 0x5a4c80]];
 function skyColor(t: number) {
   for (let i = 1; i < SKY.length; i++) {
     if (t <= SKY[i][0]) {
@@ -82,6 +82,15 @@ export class LevelScene extends Phaser.Scene {
   private sky!: Phaser.GameObjects.Rectangle;
   private leaving = false;
   private duskWarned = false;
+  private fx: RestorePipeline | null = null;
+  private shownLevels: Record<string, number> = {};
+  private slowT = 0;
+  private slowCd = 0;
+  private glintTimer = 0;
+  private bandPips: Phaser.GameObjects.Rectangle[] = [];
+  private slowMeter?: Phaser.GameObjects.Rectangle;
+  private slowMeterBg?: Phaser.GameObjects.Rectangle;
+  private slowBtn: Phaser.GameObjects.GameObject[] = [];
 
   // HUD
   private staminaBar!: Phaser.GameObjects.Rectangle;
@@ -109,6 +118,8 @@ export class LevelScene extends Phaser.Scene {
     this.spawnKey = data.spawn ?? 'default';
     this.leaving = false;
     this.duskWarned = false;
+    this.slowT = 0;
+    this.bandPips = []; this.slowBtn = [];
     this.shelfOpen = false;
     this.pickups = []; this.hazards = []; this.shelfIcons = []; this.shelfSlots = [];
   }
@@ -145,6 +156,12 @@ export class LevelScene extends Phaser.Scene {
     this.crow.update(0, this.controls, this.perches, this.zones);
     cam.startFollow(this.crow.view, true, CAMERA.lerp, CAMERA.lerp, 0, 10);
     cam.fadeIn(250);
+    if (this.renderer.type === Phaser.WEBGL) {
+      cam.setPostPipeline('Restore');
+      this.fx = cam.getPostPipeline('Restore') as RestorePipeline;
+    }
+    for (const b of BANDS) this.shownLevels[b.id] = bandLevel(b.id);
+    this.applyFx();
 
     this.buildHud();
     this.buildShelfPanel();
@@ -162,6 +179,14 @@ export class LevelScene extends Phaser.Scene {
     this.staminaBar = hud(this.add.rectangle(7, 7, 50, 4, 0xf2f2f2).setOrigin(0), 901);
     hud(this.add.rectangle(68, 9, 13, 13, 0x000000, 0.5).setStrokeStyle(1, 0xffffff, 0.4));
     this.carrySlot = hud(this.add.image(68, 9, 'px').setVisible(false), 901);
+    // Grey band steps: three small pips under the stamina bar.
+    const grey = BANDS.find(b => b.id === 'grey')!;
+    for (let i = 0; i < grey.steps; i++) {
+      hud(this.add.rectangle(8 + i * 7, 15, 4, 4, 0x000000, 0.45).setStrokeStyle(1, 0xffffff, 0.5));
+      this.bandPips.push(hud(this.add.rectangle(8 + i * 7, 15, 3, 3, 0xe8ecf4), 901));
+    }
+    this.slowMeterBg = hud(this.add.rectangle(30, 13, 28, 3, 0x000000, 0.45).setOrigin(0));
+    this.slowMeter = hud(this.add.rectangle(30, 13, 28, 3, 0xc8d4ec).setOrigin(0), 901);
 
     if (this.region.dayTimer) {
       hud(this.add.rectangle(GAME_W - 70, 7, 64, 4, 0x000000, 0.45).setOrigin(0));
@@ -177,12 +202,16 @@ export class LevelScene extends Phaser.Scene {
 
     // Touch buttons
     if (this.sys.game.device.input.touch) {
-      const mkBtn = (x: number, y: number, label: string, action: 'grab' | 'shelf', r = 11) => {
+      const mkBtn = (x: number, y: number, label: string, action: 'grab' | 'shelf' | 'slow', r = 11) => {
         const c = hud(this.add.circle(x, y, r, 0xffffff, 0.15).setStrokeStyle(1, 0xffffff, 0.4), 950);
         hud(this.add.text(x, y, label, FONT).setOrigin(0.5), 951);
         this.controls.bindButton(c, action);
       };
       mkBtn(GAME_W - 18, GAME_H - 20, 'grab', 'grab', 13);
+      const sc = hud(this.add.circle(GAME_W - 46, GAME_H - 14, 10, 0xffffff, 0.15).setStrokeStyle(1, 0xffffff, 0.4), 950);
+      const st = hud(this.add.text(GAME_W - 46, GAME_H - 14, 'slow', FONT).setOrigin(0.5), 951);
+      this.controls.bindButton(sc, 'slow');
+      this.slowBtn = [sc, st];
       mkBtn(GAME_W - 16, 34, 'shelf', 'shelf', 10);
       this.grabHint.setText('grab');
     }
@@ -205,6 +234,17 @@ export class LevelScene extends Phaser.Scene {
     else this.carrySlot.setVisible(false);
     if (this.sun) this.sun.x = GAME_W - 70 + 64 * state.dayT;
     this.dayText.setText(`Day ${state.day}`);
+    const steps = bandSteps('grey');
+    this.bandPips.forEach((p, i) => p.setVisible(i < steps));
+    const unlocked = bandFull('grey');
+    this.slowMeterBg?.setVisible(unlocked);
+    this.slowMeter?.setVisible(unlocked);
+    if (this.slowMeter) {
+      const k = this.slowT > 0 ? this.slowT / SLOW_TIME.duration : 1 - this.slowCd / SLOW_TIME.cooldown;
+      this.slowMeter.width = 28 * k;
+      this.slowMeter.setAlpha(this.slowCd > 0 && this.slowT === 0 ? 0.45 : 1);
+    }
+    this.slowBtn.forEach(o => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(unlocked));
     if (this.showDebug) {
       const c = this.crow;
       const st = c.perch ? `perched (${c.perch.kind})` : c.inUpdraft ? 'updraft' : c.gliding ? 'gliding' : 'flying';
@@ -302,13 +342,47 @@ export class LevelScene extends Phaser.Scene {
     state.shelf.push(id);
     this.refreshShelfDisplay();
     const d = itemDef(id);
-    if (d.rarity === 'resonant' && d.band === 'grey') {
-      const n = state.shelf.filter(s => itemDef(s).band === 'grey').length;
-      this.toast(`${d.name} placed in the nest.\nSomething grey stirs. ${n}/${GREY_STEPS}`);
+    if (d.rarity === 'resonant' && d.band) {
+      const band = d.band as 'grey';
+      this.restoreTo(band, bandLevel(band));
+      if (bandFull(band)) {
+        const key = this.sys.game.device.input.touch ? 'the slow button' : 'Shift';
+        this.time.delayedCall(3600, () => this.toast(`The grey comes back as silver.\nTime bends a little in your wings. (${key})`, 4500));
+        this.toast(`${d.name} placed in the nest.`);
+      } else {
+        this.toast(`${d.name} placed in the nest.\nSomething in the sky remembers.`);
+      }
     } else {
       this.toast(`${d.name} placed on the shelf.`, 1800);
     }
     this.cameras.main.flash(200, 255, 255, 255, false);
+  }
+
+  // ---------- Color restore ----------
+  private restoreTo(band: string, level: number) {
+    this.tweens.add({ targets: this.shownLevels, [band]: level, duration: 2600, ease: 'Sine.easeInOut' });
+  }
+
+  private applyFx() {
+    if (!this.fx) return;
+    Object.assign(this.fx.levels, this.shownLevels);
+    // Silver fades in as the Grey band's final step lands.
+    this.fx.silver = Phaser.Math.Clamp((this.shownLevels.grey - 0.67) / 0.33, 0, 1);
+    this.fx.slow = Phaser.Math.Linear(this.fx.slow, this.slowT > 0 ? 1 : 0, 0.15);
+  }
+
+  /** Little silver glints on roofs, wires and the pillar once Grey is full. */
+  private silverGlints(dt: number) {
+    if (!bandFull('grey')) return;
+    this.glintTimer -= dt;
+    if (this.glintTimer > 0) return;
+    this.glintTimer = 0.25;
+    const cam = this.cameras.main.worldView;
+    const vis = this.perches.filter(p => p.kind !== 'ground' && p.x + p.w > cam.x && p.x < cam.right && p.y > cam.y && p.y < cam.bottom);
+    if (!vis.length) return;
+    const p = Phaser.Utils.Array.GetRandom(vis);
+    const g = this.add.image(Math.round(p.x + Math.random() * p.w), p.y - 1, 'glint').setDepth(35).setAlpha(0).setTint(0xe8f0ff);
+    this.tweens.add({ targets: g, alpha: 0.9, duration: 220, yoyo: true, onComplete: () => g.destroy() });
   }
 
   // ---------- Flow ----------
@@ -343,6 +417,16 @@ export class LevelScene extends Phaser.Scene {
     if (c.shelfPressed) { this.openShelf(); return; }
     if (this.leaving) return;
 
+    // Slow time (Grey band): the world runs at 0.3x, the crow keeps full speed.
+    this.slowCd = Math.max(0, this.slowCd - dt);
+    if (this.slowT > 0) {
+      this.slowT = Math.max(0, this.slowT - dt);
+      if (this.slowT === 0) this.slowCd = SLOW_TIME.cooldown;
+    } else if (c.slowPressed && bandFull('grey') && this.slowCd === 0) {
+      this.slowT = SLOW_TIME.duration;
+    }
+    const wdt = this.slowT > 0 ? dt * SLOW_TIME.worldScale : dt;
+
     this.crow.update(dt, c, this.perches, this.zones);
     const r = this.region;
 
@@ -358,7 +442,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Hazards: a hit drops what you carry and knocks you down a level.
     for (const h of this.hazards) {
-      h.update(dt, this.crow);
+      h.update(wdt, this.crow);
       const hit = this.crow.invuln === 0 ? h.hits(this.crow.hitbox) : null;
       if (hit && this.crow.bump(hit.x)) {
         this.dropCarried(Math.sign(this.crow.x - hit.x) * 40);
@@ -366,8 +450,10 @@ export class LevelScene extends Phaser.Scene {
       }
     }
 
-    for (const p of this.pickups) p.update(dt, this.perches);
-    for (const a of this.animated) a(dt);
+    for (const p of this.pickups) p.update(wdt, this.perches);
+    for (const a of this.animated) a(wdt);
+    this.silverGlints(dt);
+    this.applyFx();
 
     // Grab / drop / deposit
     const near = state.carried ? null : this.nearestPickup();
@@ -382,7 +468,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Day timer
     if (r.dayTimer) {
-      state.dayT = Math.min(1, state.dayT + dt / (r.dayLengthSec ?? 240));
+      state.dayT = Math.min(1, state.dayT + wdt / (r.dayLengthSec ?? 240));
       this.sky.fillColor = skyColor(state.dayT);
       if (state.dayT >= 1) this.dusk();
       else if (state.dayT > 0.88 && !this.duskWarned) { this.duskWarned = true; this.toast('The light is going. Head home.'); }

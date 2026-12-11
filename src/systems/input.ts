@@ -57,8 +57,10 @@ export class Controls {
           this.knob.setPosition(0, 0);
         }
       } else {
+        // A second finger on the right half is the two-finger tap for slow time.
+        if (this.flapPointers.size > 0) this.touchSlow = true;
+        else this.touchFlapEdge = true;
         this.flapPointers.add(p.id);
-        this.touchFlapEdge = true;
       }
     };
     // 'outside' fires for touches in the letterbox bars around the canvas.

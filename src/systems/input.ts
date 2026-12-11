@@ -12,6 +12,8 @@ export class Controls {
   cawPressed = false;
   shelfPressed = false;
   bookPressed = false;
+  downPressed = false;      // drop through the perch you stand on
+  private swipeDown = false;
   leftPressed = false;
   rightPressed = false;
 
@@ -27,6 +29,7 @@ export class Controls {
   private touchCaw = false;
   private touchShelf = false;
   private touchBook = false;
+  private touchDown = false;
   private buttonPointers = new Set<number>();
   readonly stick: Phaser.GameObjects.Container;
   private knob: Phaser.GameObjects.Arc;
@@ -35,7 +38,7 @@ export class Controls {
   constructor(private scene: Phaser.Scene) {
     const kb = scene.input.keyboard!;
     kb.addCapture('TAB,SPACE');
-    this.keys = kb.addKeys('SPACE,W,UP,A,D,LEFT,RIGHT,E,SHIFT,Q,T,TAB,L') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('SPACE,W,UP,A,D,LEFT,RIGHT,E,SHIFT,Q,T,TAB,L,S,DOWN') as Record<string, Phaser.Input.Keyboard.Key>;
     const names = new Map(Object.entries(this.keys).map(([n, k]) => [k.keyCode, n]));
     kb.on('keydown', (e: KeyboardEvent) => {
       const n = names.get(e.keyCode);
@@ -108,6 +111,10 @@ export class Controls {
       const clamped = Phaser.Math.Clamp(dx, -16, 16);
       this.knob.setPosition(clamped, 0);
       if (Math.abs(dx) > 3) s = Phaser.Math.Clamp(dx / 14, -1, 1);
+      // A downward swipe of the steering thumb drops through the perch.
+      const dy = this.steerPointer.y - this.steerOrigin.y;
+      if (dy > 14 && !this.swipeDown) { this.swipeDown = true; this.touchDown = true; }
+      if (dy < 6) this.swipeDown = false;
     }
     this.steer = s;
 
@@ -119,10 +126,11 @@ export class Controls {
     this.cawPressed = J(k.Q) || this.touchCaw;
     this.shelfPressed = J(k.T) || J(k.TAB) || this.touchShelf;
     this.bookPressed = J(k.L) || this.touchBook;
+    this.downPressed = J(k.S) || J(k.DOWN) || this.touchDown;
     this.leftPressed = J(k.A) || J(k.LEFT);
     this.rightPressed = J(k.D) || J(k.RIGHT);
 
-    this.touchFlapEdge = this.touchGrab = this.touchSlow = this.touchCaw = this.touchShelf = this.touchBook = false;
+    this.touchFlapEdge = this.touchGrab = this.touchSlow = this.touchCaw = this.touchShelf = this.touchBook = this.touchDown = false;
     this.pressed.clear();
   }
 }

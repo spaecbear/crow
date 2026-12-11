@@ -165,6 +165,8 @@ const ITEM_ART = {
   clay_pipe: [["........", "........", "a.......", "abaaaaa.", ".abbbbba", "..aaaaba", ".....aa.", "........"], {"a": "#6a6058", "b": "#d8d0c4"}],
   acorn_cap: [["........", "..aaaa..", ".abbbba.", "abcbcbba", ".aaaaaa.", "..abba..", "...aa...", "........"], {"a": "#4a3018", "b": "#8a6030", "c": "#b08850"}],
   tiny_bell: [["...a....", "..aba...", ".abbba..", ".abcba..", "abbbbba.", "aaaaaaa.", "...a....", "........"], {"a": "#6a6a6a", "b": "#b8b8b8", "c": "#f0f0f0"}],
+  amethyst_chip: [["........", "....aa..", "...abca.", "..abbca.", ".abbbba.", ".abbba..", "..aaa...", "........"], {"a": "#3a1e5a", "b": "#9a6ad0", "c": "#e0c8ff"}],
+  plum_stone: [["........", "...a....", "..abaa..", ".abbbca.", ".abbbba.", ".abbbba.", "..aaaa..", "........"], {"a": "#3a1e5a", "b": "#7a4aa0", "c": "#c8a0e8"}],
 };
 
 export function items() {

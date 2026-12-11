@@ -84,6 +84,13 @@ export class Crow {
       this.takeoff(FLIGHT.takeoffImpulse);
       return;
     }
+    // Down: hop off and fall through this perch (never through the ground).
+    if (c.downPressed && p.kind !== 'ground') {
+      this.leavePerch();
+      this.ignoreTimer = 0.3;
+      this.vy = 30;
+      return;
+    }
     // Walked off the end: start falling with coyote time.
     if (this.x < p.x - 2 || this.x > p.x + p.w + 2) {
       this.leavePerch();

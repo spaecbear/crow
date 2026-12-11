@@ -218,8 +218,8 @@ export class LevelScene extends Phaser.Scene {
       hud(this.add.rectangle(8 + i * 7, 15, 4, 4, 0x000000, 0.45).setStrokeStyle(1, 0xffffff, 0.5));
       this.bandPips.push(hud(this.add.rectangle(8 + i * 7, 15, 3, 3, Phaser.Display.Color.HexStringToColor((band as any).color).color), 901));
     }
-    this.slowMeterBg = hud(this.add.rectangle(30, 13, 28, 3, 0x000000, 0.45).setOrigin(0));
-    this.slowMeter = hud(this.add.rectangle(30, 13, 28, 3, 0xc8d4ec).setOrigin(0), 901);
+    this.slowMeterBg = hud(this.add.rectangle(6, 20, 28, 3, 0x000000, 0.45).setOrigin(0));
+    this.slowMeter = hud(this.add.rectangle(6, 20, 28, 3, 0xc8d4ec).setOrigin(0), 901);
 
     if (this.region.dayTimer) {
       hud(this.add.rectangle(GAME_W - 70, 7, 64, 4, 0x000000, 0.45).setOrigin(0));

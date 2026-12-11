@@ -1,7 +1,7 @@
 [
   {"id": "worn_river_stone", "name": "Worn river stone", "rarity": "resonant", "band": "green", "flavor": "Caught so many times it has no edges left."},
-  {"id": "grey_feather", "name": "Moss feather", "rarity": "resonant", "band": "green", "flavor": "Not yours. Not any bird's you know."},
-  {"id": "pewter_mug_lid", "name": "Pewter mug lid", "rarity": "resonant", "band": "green", "flavor": "Dented where a big hand closed it, gently."},
+  {"id": "grey_feather", "name": "Grey feather", "rarity": "resonant", "band": "grey", "flavor": "Not yours. Not any bird's you know."},
+  {"id": "pewter_mug_lid", "name": "Pewter mug lid", "rarity": "uncommon", "flavor": "Dented where a big hand closed it, gently."},
   {"id": "bottle_cap", "name": "Bottle cap", "rarity": "common", "flavor": "Bent from a long night."},
   {"id": "lost_button", "name": "Lost button", "rarity": "common", "flavor": "Someone is missing this."},
   {"id": "copper_coin", "name": "Copper coin", "rarity": "uncommon", "flavor": "Worn smooth by a lot of pockets."},
@@ -18,7 +18,7 @@
   {"id": "blue_marble", "name": "Blue marble", "rarity": "rare", "flavor": "The best one in somebody's bag."},
   {"id": "ember_glass", "name": "Ember glass", "rarity": "resonant", "band": "red", "flavor": "Holds a little heat long after the fire."},
   {"id": "red_ribbon", "name": "Red ribbon", "rarity": "resonant", "band": "red", "flavor": "Tied for luck. Untied for more."},
-  {"id": "kiln_brick", "name": "Kiln brick", "rarity": "resonant", "band": "red", "flavor": "A corner of it, anyway. Still warm."},
+  {"id": "kiln_brick", "name": "Kiln brick", "rarity": "uncommon", "flavor": "A corner of it, anyway. Still warm."},
   {"id": "wheat_ear", "name": "Wheat ear", "rarity": "resonant", "band": "gold", "flavor": "The last of a harvest nobody finished."},
   {"id": "gold_tooth", "name": "Gold tooth", "rarity": "resonant", "band": "gold", "flavor": "Someone smiled with this once."},
   {"id": "honey_jar_lid", "name": "Honey jar lid", "rarity": "resonant", "band": "gold", "flavor": "Sticky, after all this time."},
@@ -27,5 +27,7 @@
   {"id": "dusk_bell", "name": "Dusk bell", "rarity": "resonant", "band": "violet", "flavor": "Rings only when nobody is listening."},
   {"id": "clay_pipe", "name": "Clay pipe", "rarity": "common", "flavor": "Snapped short. Still smells of smoke."},
   {"id": "acorn_cap", "name": "Acorn cap", "rarity": "common", "flavor": "A hat for something very small."},
-  {"id": "tiny_bell", "name": "Tiny bell", "rarity": "uncommon", "flavor": "From a cat's collar. Good riddance."}
+  {"id": "tiny_bell", "name": "Tiny bell", "rarity": "uncommon", "flavor": "From a cat's collar. Good riddance."},
+  {"id": "amethyst_chip", "name": "Amethyst chip", "rarity": "resonant", "band": "violet", "flavor": "Broken off something that used to hum."},
+  {"id": "plum_stone", "name": "Plum stone", "rarity": "resonant", "band": "violet", "flavor": "Sucked clean. Kept anyway."}
 ]

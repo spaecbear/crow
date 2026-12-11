@@ -7,6 +7,8 @@ const overlap = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < 
 export interface Hazard {
   update(dt: number, crow: { x: number; y: number; perch: Perch | null }): void;
   hits(box: Box): { x: number } | null;
+  /** Spark burst: returns true if this hazard was knocked out. */
+  blast?(x: number, y: number, r: number): boolean;
 }
 
 /**
@@ -115,6 +117,19 @@ export class CarLane implements Hazard {
 
   constructor(private scene: Phaser.Scene, private width: number, private groundY: number) {}
 
+  /** A spark sends nearby cars spinning off the road. */
+  blast(x: number, y: number, r: number) {
+    let hit = false;
+    for (const c of this.cars) {
+      if (Math.hypot(x - c.s.x, y - (this.groundY - 4)) > r + 10) continue;
+      hit = true;
+      this.scene.tweens.add({ targets: c.s, y: c.s.y - 30, angle: 360 * c.dir, alpha: 0, duration: 500, onComplete: () => c.s.destroy() });
+      c.speed = 0; (c as { gone?: boolean }).gone = true;
+    }
+    this.cars = this.cars.filter(c => !(c as { gone?: boolean }).gone);
+    return hit;
+  }
+
   private spawn(dir: number) {
     const x = dir > 0 ? -30 : this.width + 30;
     const s = this.scene.add.image(x, this.groundY + 7, 'car').setOrigin(0.5, 1).setDepth(44).setFlipX(dir > 0);
@@ -147,15 +162,26 @@ type CrowLike = { x: number; y: number; perch: Perch | null };
 /** Wheatmoor: a farmer walks the field; a crow flying low and near gets a scythe swing. */
 export class Farmer implements Hazard {
   private x: number; private dir = 1; private t = 0; private walked = 0;
-  private phase: 'walk' | 'windup' | 'swing' | 'rest' = 'walk';
+  private phase: 'walk' | 'windup' | 'swing' | 'rest' | 'stunned' = 'walk';
   private s: Phaser.GameObjects.Sprite;
   constructor(scene: Phaser.Scene, private x1: number, private x2: number, private groundY: number) {
     this.x = (x1 + x2) / 2;
     // Feet sit on row 17 of the 24px frame.
     this.s = scene.add.sprite(this.x, groundY, 'farmer', 0).setOrigin(0.5, 1).setDepth(44);
   }
+  blast(x: number, y: number, r: number) {
+    if (this.phase === 'stunned' || Math.hypot(x - this.x, y - (this.groundY - 20)) > r + 10) return false;
+    this.phase = 'stunned'; this.t = 6; this.dir = Math.sign(this.x - x) || 1;
+    return true;
+  }
   update(dt: number, crow: CrowLike) {
     this.t -= dt;
+    if (this.phase === 'stunned') {
+      // Knocked flat for a moment: sits back, then gets up and walks on.
+      this.s.setFrame(0).setAngle(this.t > 5.6 ? -20 * Math.sign(this.dir) : 0).setAlpha(Math.floor(this.t * 6) % 2 ? 0.7 : 1);
+      if (this.t <= 0) { this.phase = 'walk'; this.s.setAngle(0).setAlpha(1); }
+      return;
+    }
     const near = Math.abs(crow.x - this.x) < 48 && crow.y > this.groundY - 64;
     if (this.phase === 'walk') {
       this.x += this.dir * 20 * dt; this.walked += 10 * dt;
@@ -181,6 +207,13 @@ export class Farmer implements Hazard {
 export class Sparks implements Hazard {
   private t: number; private sparks: { s: Phaser.GameObjects.Image; vx: number; vy: number; life: number }[] = [];
   private warn: Phaser.GameObjects.Image | null = null;
+  blast(x: number, y: number, r: number) {
+    if (Math.hypot(x - this.x, y - this.y) > r + 6) return false;
+    // Snuffed: the chimney stays quiet for a while and its sparks go out.
+    this.t = Math.max(this.t, 8); this.warn?.destroy(); this.warn = null;
+    this.sparks.forEach(p => p.s.destroy()); this.sparks = [];
+    return true;
+  }
   constructor(private scene: Phaser.Scene, private x: number, private y: number, private every = 5) {
     this.t = Phaser.Math.FloatBetween(1, every);
   }
@@ -215,6 +248,11 @@ export class Sparks implements Hazard {
 export class Slate implements Hazard {
   private s: Phaser.GameObjects.Image; private state: 'idle' | 'shake' | 'fall' | 'gone' = 'idle';
   private t = 0; private vy = 0;
+  blast(x: number, y: number, r: number) {
+    if (this.state === 'gone' || Math.hypot(x - this.s.x, y - this.s.y) > r) return false;
+    this.state = 'gone'; this.t = 10; this.s.setVisible(false);
+    return true;
+  }
   constructor(scene: Phaser.Scene, private x: number, private y: number, private groundY: number) {
     this.s = scene.add.image(x, y, 'slate').setDepth(46);
   }
@@ -241,6 +279,12 @@ export class Owl implements Hazard {
   private x: number; private y: number; private vx = 0; private vy = 0; private t = 0;
   private phase: 'sit' | 'swoop' | 'return' = 'sit';
   private s: Phaser.GameObjects.Sprite;
+  blast(x: number, y: number, r: number) {
+    if (Math.hypot(x - this.x, y - this.y) > r + 6) return false;
+    // Startled back to its perch, where it stays put for a while.
+    this.x = this.hx; this.y = this.hy; this.phase = 'sit'; this.t = 8;
+    return true;
+  }
   constructor(scene: Phaser.Scene, private hx: number, private hy: number) {
     this.x = hx; this.y = hy;
     this.s = scene.add.sprite(hx, hy, 'owl', 0).setOrigin(0.5, 1).setDepth(46);

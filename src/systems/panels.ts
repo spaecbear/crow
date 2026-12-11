@@ -91,3 +91,44 @@ export class LineagePanel {
   }
   close() { this.root.destroy(); this.onClose(); }
 }
+
+/** Achievements, 8 to a page: earned ones bright with a star, the rest dim. */
+export class AchievementsPanel {
+  readonly root: Phaser.GameObjects.Container;
+  private page = 0;
+  private rows: [Phaser.GameObjects.BitmapText, Phaser.GameObjects.BitmapText][] = [];
+  private pageText: Phaser.GameObjects.BitmapText;
+  private readonly per = 6;
+  constructor(private scene: Phaser.Scene, private list: { id: string; name: string; desc: string }[], private earned: string[], private onClose: () => void) {
+    const c = scene.add.container(0, 0).setDepth(985);
+    c.add(frame(scene, 308, 164, () => this.close()));
+    c.add(txt(scene, GAME_W / 2, 14, `Achievements  ${list.filter(a => earned.includes(a.id)).length}/${list.length}`).setOrigin(0.5, 0));
+    for (let i = 0; i < this.per; i++) {
+      const name = txt(scene, 18, 28 + i * 20, '');
+      const desc = txt(scene, 30, 37 + i * 20, '');
+      c.add([name, desc]);
+      this.rows.push([name, desc]);
+    }
+    this.pageText = txt(scene, GAME_W / 2, GAME_H - 20, '', { color: '#8a847c' }).setOrigin(0.5, 0);
+    c.add(this.pageText);
+    c.setScrollFactor(0, 0, true);
+    this.root = c;
+    this.draw();
+  }
+  private pages() { return Math.ceil(this.list.length / this.per); }
+  private draw() {
+    const shown = this.list.slice(this.page * this.per, (this.page + 1) * this.per);
+    this.rows.forEach(([n, d], i) => {
+      const a = shown[i];
+      if (!a) { n.setText(''); d.setText(''); return; }
+      const got = this.earned.includes(a.id);
+      n.setText(`${got ? '*' : '-'} ${a.name}`).setTint(got ? 0xe8c860 : 0x9a96a0);
+      d.setText(a.desc).setTint(got ? 0xd8d4cc : 0x6a6670);
+    });
+    const touch = this.scene.sys.game.device.input.touch;
+    this.pageText.setText(`page ${this.page + 1}/${this.pages()}   ${touch ? 'tap right to turn' : 'A/D turn   L close'}`);
+  }
+  left() { this.page = (this.page + this.pages() - 1) % this.pages(); this.draw(); }
+  right() { this.page = (this.page + 1) % this.pages(); this.draw(); }
+  close() { this.root.destroy(); this.onClose(); }
+}

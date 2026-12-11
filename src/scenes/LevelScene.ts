@@ -7,12 +7,13 @@ import { Cat, CarLane, Farmer, Hazard, Owl, Slate, Sparks } from '../systems/haz
 import { Controls } from '../systems/input';
 import { BANDS, BandId, bandFull, bandLevel, bandSteps, SEASONS, state } from '../systems/state';
 import { bestFind, hatchling, lookFor, makeClutch, CrowData, SECRET_ITEMS, secretsFound, SPECTRUM_ITEMS, spectrumFound } from '../systems/lineage';
-import { ClutchPanel, LineagePanel } from '../systems/panels';
+import { AchievementsPanel, ClutchPanel, LineagePanel } from '../systems/panels';
 import { makeCrowView } from '../systems/crow';
 import { txt } from '../systems/text';
 import { saveGame } from '../systems/save';
 import { sfx } from '../systems/sfx';
 import { RestorePipeline } from '../systems/restorePipeline';
+import { ACHIEVEMENTS, checkAchievements } from '../systems/achievements';
 if (import.meta.env.DEV) (window as any).__state = state;
 import { buildWorld, Exit, perchBelow, Region } from '../systems/world';
 
@@ -117,7 +118,7 @@ export class LevelScene extends Phaser.Scene {
   private slowMeter?: Phaser.GameObjects.Rectangle;
   private slowMeterBg?: Phaser.GameObjects.Rectangle;
   private slowBtn: Phaser.GameObjects.GameObject[] = [];
-  private modal: ClutchPanel | LineagePanel | null = null;
+  private modal: ClutchPanel | LineagePanel | AchievementsPanel | null = null;
   private retiredPerch: Perch | null = null;
   private autosave = 0;
 
@@ -228,6 +229,8 @@ export class LevelScene extends Phaser.Scene {
     if (state.pendingToast) { this.toast(state.pendingToast); state.pendingToast = null; }
     else if (r.dayTimer && state.dayT === 0) this.toast(`Dawn. ${this.seasonName()} for ${state.crow.name}.\nBack before dusk.`);
     if (state.clutch) this.time.delayedCall(700, () => this.openClutch());
+    if (r.id === 'prism') this.time.delayedCall(1500, () => this.ach('reach_prism'));
+    this.time.delayedCall(800, () => this.ach());
   }
 
   // ---------- HUD ----------
@@ -426,6 +429,7 @@ export class LevelScene extends Phaser.Scene {
       if (p.wait > 0 || p.x < lo - 4 || p.x > hi + 4 || Math.abs((p.y - 4) - (from.y - 4)) > 12) continue;
       if (carries(p.id) && state.carried) continue;
       this.grab(p);
+      this.ach('shadow_thief');
     }
     c.shadowTo(to);
     for (const p of [from, { x: c.x, y: c.y }]) {
@@ -448,8 +452,8 @@ export class LevelScene extends Phaser.Scene {
     this.cameras.main.shake(100, 0.004);
     sfx.hit();
     let n = 0;
-    for (const h of this.hazards) if (h instanceof Cat && h.blast(x, y - 6, BLAST.radius)) n++;
-    if (n) this.toast(n > 1 ? 'Cats, gone.' : 'Off the roof it goes.', 1200);
+    for (const h of this.hazards) if (h.blast?.(x, y - 6, BLAST.radius)) n++;
+    if (n) { this.toast(n > 1 ? 'Scattered!' : 'Blasted!', 1000); this.ach('spark'); }
   }
 
   /** An exit opens once every resonant object of its band is home in the nest. */
@@ -688,6 +692,36 @@ export class LevelScene extends Phaser.Scene {
     });
   }
 
+  // ---------- Achievements ----------
+  private achQueue: string[] = [];
+  private achBanner?: Phaser.GameObjects.Container;
+  private achTimer = 0;
+
+  /** Check achievements (optionally for a one-off event) and announce any new ones. */
+  private ach(event?: string) {
+    const got = checkAchievements(event);
+    if (!got.length) return;
+    for (const a of got) this.achQueue.push(a.name);
+    saveGame();
+    if (!this.achBanner?.active) this.nextAchBanner();
+  }
+
+  private nextAchBanner() {
+    const name = this.achQueue.shift();
+    if (!name) return;
+    const w = Math.max(110, name.length * 6 + 24);
+    const bg = this.add.rectangle(0, 0, w, 24, 0x1c1824, 0.92).setStrokeStyle(1, 0xe8c860);
+    const t1 = txt(this, 0, -9, 'Achievement', { color: '#e8c860' }).setOrigin(0.5, 0);
+    const t2 = txt(this, 0, 1, name).setOrigin(0.5, 0);
+    const c = this.add.container(GAME_W / 2, -20, [bg, t1, t2]).setScrollFactor(0).setDepth(990);
+    c.setScrollFactor(0, 0, true);
+    this.achBanner = c;
+    sfx.select();
+    this.tweens.chain({ targets: c, tweens: [
+      { y: 34, duration: 300, ease: 'Back.easeOut' }, { y: 34, duration: 2200 }, { y: -20, duration: 300 },
+    ], onComplete: () => { c.destroy(); this.nextAchBanner(); } });
+  }
+
   private openClutch() {
     if (!state.clutch || this.modal) return;
     this.toastTween?.stop(); this.toastText.setAlpha(0);
@@ -736,6 +770,9 @@ export class LevelScene extends Phaser.Scene {
     state.day += 1;
     // Most of the day's points fade overnight; the finds go back where they were.
     if (!early) state.points = Math.floor(state.points * SCORE.keepAtDusk);
+    if (early) this.ach('early_home');
+    if (!state.hitToday) this.ach('untouched');
+    state.hitToday = false;
     state.shieldUsed = false; state.reviveUsed = false;
     state.bag = [];
     const d = state.carried ? itemDef(state.carried).name.toLowerCase() : null;
@@ -765,9 +802,18 @@ export class LevelScene extends Phaser.Scene {
       return;
     }
     if (this.modal instanceof LineagePanel) {
+      // The book's second page: achievements.
+      if (c.bookPressed) { this.modal.close(); this.modal = new AchievementsPanel(this, ACHIEVEMENTS, state.achievements, () => { this.modal = null; }); }
+      else if (c.shelfPressed || c.grabPressed) this.modal.close();
+      return;
+    }
+    if (this.modal instanceof AchievementsPanel) {
+      if (c.leftPressed) this.modal.left();
+      if (c.rightPressed || c.flapPressed) this.modal.right();
       if (c.bookPressed || c.shelfPressed || c.grabPressed) this.modal.close();
       return;
     }
+
     if (c.bookPressed && !this.shelfOpen) { this.openBook(); return; }
     if (this.shelfOpen) {
       if (c.leftPressed) this.shelfSel = (this.shelfSel + ITEMS.length - 1) % ITEMS.length;
@@ -822,7 +868,9 @@ export class LevelScene extends Phaser.Scene {
         this.crow.invuln = 1.5;
         this.cameras.main.flash(150, 90, 220, 120, false);
         this.toast('Your feathers turn the blow. (shield spent)', 1600);
+        this.ach('shield');
       } else if (hit && this.crow.bump(hit.x)) {
+        state.hitToday = true;
         this.loseSomething(Math.sign(this.crow.x - hit.x) * 40);
         this.cameras.main.shake(120, 0.006);
         sfx.hit();
@@ -863,6 +911,7 @@ export class LevelScene extends Phaser.Scene {
         state.reviveUsed = true; state.dayT = 0.5; this.duskWarned = false;
         this.cameras.main.flash(400, 255, 220, 140, false);
         this.toast('The sun climbs back to noon for you.', 2500);
+        this.ach('noon_again');
       }
       this.sky.setTint(skyColor(state.dayT));
       if (state.dayT >= 1) this.dusk();
@@ -875,6 +924,8 @@ export class LevelScene extends Phaser.Scene {
     cam.followOffset.x = Phaser.Math.Linear(cam.followOffset.x, -this.crow.facing * CAMERA.lookAhead, 0.05);
     // Caw (helpers come later; for now it is just the Crow's call).
     if (c.cawPressed) sfx.caw();
+    this.achTimer += dt;
+    if (this.achTimer > 1) { this.achTimer = 0; this.ach(); }
     this.autosave += dt;
     if (this.autosave > 15) { this.autosave = 0; saveGame(); }
     this.updateHud();

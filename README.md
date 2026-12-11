@@ -62,6 +62,10 @@ Retired crows (the murder) idle on the top branch of the home tree and caw to gr
 
 East of Duskmere, open once Violet is complete. It mixes every hazard: rooftop cats, the car lane, chimney sparks, a farmer, falling slates and owls. Five prism shards (silver, green, red, gold, violet; rarity `spectrum`) are hidden on its high pillars and roofs. They glint, need no points, and are carried home one at a time. With all five in the nest, every clutch holds one Albino egg. The Resonant crow needs no luck: once all five colours are full, every clutch's first egg is a Resonant crow.
 
+## Achievements
+
+30 achievements (`src/systems/achievements.ts`): finds collected, each colour fully restored, all colours, the secrets, the spectrum, a completely full nest, hatching each crow type, five and ten generations, reaching The Prism, and moments like getting home before dark, a day without a hit, a spark, a shadow-step snatch, a shield block and a noon revive. A banner drops in when you earn one. Press L for the Lineage Book, then L again for the achievements page (A/D to turn pages). They are saved and survive starting a new lineage.
+
 ## Hazards by area
 
 Each area adds its own danger (a `hazards` list per region in `regions.json`, classes in `src/systems/hazards.ts`):
@@ -77,7 +81,7 @@ Each area adds its own danger (a `hazards` list per region in `regions.json`, cl
 The ability button is Shift (or the touch button above the thumb, bottom right).
 
 - Green-eyed: shrugs off the first hit each day.
-- Red-eyed: the button fires a spark burst (`BLAST` in `src/config.ts`). Cats nearby are blasted off their roof and come back after 12s.
+- Red-eyed: the button fires a spark burst (`BLAST` in `src/config.ts`) that knocks out every hazard type nearby: cats fly off their roof (back in 12s), cars spin off the road, farmers are knocked flat (6s), owls are startled back to their perch (8s), loose slates shatter (back in 10s) and chimneys are snuffed (8s).
 - Golden-sheen: once a day, when dusk arrives, the sun climbs back to noon.
 - Grey band (restored later in the game): the button slows time for every crow. Grey-flecked holds it longer.
 - Resonant: everything at once. Shrugs off the first hit each day, turns dusk back to noon once a day, and its button fires a spark burst and slows time together.

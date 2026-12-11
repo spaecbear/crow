@@ -172,6 +172,7 @@ export class LevelScene extends Phaser.Scene {
     this.crow = new Crow(this, sx, sy, lookFor(state.crow));
     this.crow.placeOn(perchBelow(this.perches, sx, sy), sx, sy);
     this.crow.onFlap = () => sfx.flap();
+    this.crow.bounds.bottom = r.groundY;
     if (this.spawnKey === 'right') this.crow.facing = -1;
     this.crow.update(0, this.controls, this.perches, this.zones);
     cam.startFollow(this.crow.view, true, CAMERA.lerp, CAMERA.lerp, 0, 10);

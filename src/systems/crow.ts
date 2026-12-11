@@ -165,7 +165,7 @@ export class Crow {
     // Landing: release flap over a perch (ground always catches you).
     if (this.vy >= 0) {
       for (const p of perches) {
-        if (p === this.ignorePerch) continue;
+        if (p === this.ignorePerch && p.kind !== 'ground') continue; // the ground always catches you
         if (c.flapHeld && p.kind !== 'ground') continue;
         if (this.x < p.x - FLIGHT.perchSnapSide || this.x > p.x + p.w + FLIGHT.perchSnapSide) continue;
         const crossed = prevY <= p.y + 1 && this.y >= p.y;
@@ -175,6 +175,11 @@ export class Crow {
           break;
         }
       }
+    }
+    // Backstop: never below the world floor, whatever happened above.
+    if (this.y > this.bounds.bottom) {
+      const floor = perches.find(p => p.kind === 'ground' && this.x >= p.x && this.x <= p.x + p.w);
+      if (floor) this.land(floor); else { this.y = this.bounds.bottom; this.vy = 0; }
     }
     this.flapAnim = Math.max(0, this.flapAnim - dt);
   }

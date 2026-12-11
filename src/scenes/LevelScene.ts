@@ -5,7 +5,10 @@ import regionsData from '../data/regions.json';
 import { Crow, Perch, Zone } from '../systems/crow';
 import { Cat, CarLane, Hazard } from '../systems/hazards';
 import { Controls } from '../systems/input';
-import { BANDS, bandFull, bandLevel, bandSteps, state } from '../systems/state';
+import { BANDS, bandFull, bandLevel, bandSteps, SEASONS, state } from '../systems/state';
+import { bestFind, hatchling, lookFor, makeClutch, CrowData } from '../systems/lineage';
+import { ClutchPanel, LineagePanel } from '../systems/panels';
+import { makeCrowView } from '../systems/crow';
 import { RestorePipeline } from '../systems/restorePipeline';
 if (import.meta.env.DEV) (window as any).__state = state;
 import { buildWorld, perchBelow, Region } from '../systems/world';
@@ -91,6 +94,8 @@ export class LevelScene extends Phaser.Scene {
   private slowMeter?: Phaser.GameObjects.Rectangle;
   private slowMeterBg?: Phaser.GameObjects.Rectangle;
   private slowBtn: Phaser.GameObjects.GameObject[] = [];
+  private modal: ClutchPanel | LineagePanel | null = null;
+  private retiredPerch: Perch | null = null;
 
   // HUD
   private staminaBar!: Phaser.GameObjects.Rectangle;
@@ -119,7 +124,8 @@ export class LevelScene extends Phaser.Scene {
     this.leaving = false;
     this.duskWarned = false;
     this.slowT = 0;
-    this.bandPips = []; this.slowBtn = [];
+    this.bandPips = []; this.slowBtn = []; this.modal = null;
+    this.retiredViews = [];
     this.shelfOpen = false;
     this.pickups = []; this.hazards = []; this.shelfIcons = []; this.shelfSlots = [];
   }
@@ -133,7 +139,8 @@ export class LevelScene extends Phaser.Scene {
 
     const w = buildWorld(this, r);
     this.perches = w.perches; this.zones = w.zones; this.animated = w.animated;
-    this.nest = w.nest; this.shelfAnchor = w.shelfAnchor;
+    this.nest = w.nest; this.shelfAnchor = w.shelfAnchor; this.retiredPerch = w.retired;
+    this.drawRetired();
     for (const roof of w.catRoofs) this.hazards.push(new Cat(this, roof));
     if (w.carLane) this.hazards.push(new CarLane(this, r.width, r.groundY));
 
@@ -150,7 +157,7 @@ export class LevelScene extends Phaser.Scene {
 
     this.controls = new Controls(this);
     const [sx, sy] = r.spawns[this.spawnKey] ?? r.spawns.default;
-    this.crow = new Crow(this, sx, sy, { body: 0xffffff, eyes: 0xffffff, tips: null, sheen: 0x55556a });
+    this.crow = new Crow(this, sx, sy, lookFor(state.crow));
     this.crow.placeOn(perchBelow(this.perches, sx, sy), sx, sy);
     if (this.spawnKey === 'right') this.crow.facing = -1;
     this.crow.update(0, this.controls, this.perches, this.zones);
@@ -169,7 +176,8 @@ export class LevelScene extends Phaser.Scene {
     this.input.keyboard!.on('keydown-F1', () => { this.showDebug = !this.showDebug; this.debug.setVisible(this.showDebug); });
 
     if (state.pendingToast) { this.toast(state.pendingToast); state.pendingToast = null; }
-    else if (r.id === 'ashspire' && state.dayT === 0) this.toast(`Dawn, day ${state.day}. Back before dusk.`);
+    else if (r.id === 'ashspire' && state.dayT === 0) this.toast(`Dawn. ${this.seasonName()} for ${state.crow.name}.\nBack before dusk.`);
+    if (state.clutch) this.time.delayedCall(700, () => this.openClutch());
   }
 
   // ---------- HUD ----------
@@ -202,7 +210,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Touch buttons
     if (this.sys.game.device.input.touch) {
-      const mkBtn = (x: number, y: number, label: string, action: 'grab' | 'shelf' | 'slow', r = 11) => {
+      const mkBtn = (x: number, y: number, label: string, action: 'grab' | 'shelf' | 'slow' | 'book', r = 11) => {
         const c = hud(this.add.circle(x, y, r, 0xffffff, 0.15).setStrokeStyle(1, 0xffffff, 0.4), 950);
         hud(this.add.text(x, y, label, FONT).setOrigin(0.5), 951);
         this.controls.bindButton(c, action);
@@ -213,6 +221,7 @@ export class LevelScene extends Phaser.Scene {
       this.controls.bindButton(sc, 'slow');
       this.slowBtn = [sc, st];
       mkBtn(GAME_W - 16, 34, 'shelf', 'shelf', 10);
+      mkBtn(GAME_W - 16, 58, 'book', 'book', 10);
       this.grabHint.setText('grab');
     }
   }
@@ -233,14 +242,14 @@ export class LevelScene extends Phaser.Scene {
     if (state.carried) this.carrySlot.setTexture(`item-${state.carried}`).setVisible(true);
     else this.carrySlot.setVisible(false);
     if (this.sun) this.sun.x = GAME_W - 70 + 64 * state.dayT;
-    this.dayText.setText(`Day ${state.day}`);
+    this.dayText.setText(`${this.seasonName()}  ${state.crow.name}`);
     const steps = bandSteps('grey');
     this.bandPips.forEach((p, i) => p.setVisible(i < steps));
     const unlocked = bandFull('grey');
     this.slowMeterBg?.setVisible(unlocked);
     this.slowMeter?.setVisible(unlocked);
     if (this.slowMeter) {
-      const k = this.slowT > 0 ? this.slowT / SLOW_TIME.duration : 1 - this.slowCd / SLOW_TIME.cooldown;
+      const k = this.slowT > 0 ? this.slowT / hatchling(state.crow.type).slowTime : 1 - this.slowCd / SLOW_TIME.cooldown;
       this.slowMeter.width = 28 * k;
       this.slowMeter.setAlpha(this.slowCd > 0 && this.slowT === 0 ? 0.45 : 1);
     }
@@ -340,6 +349,7 @@ export class LevelScene extends Phaser.Scene {
     const id = state.carried!;
     state.carried = null;
     state.shelf.push(id);
+    state.crow.found.push(id);
     this.refreshShelfDisplay();
     const d = itemDef(id);
     if (d.rarity === 'resonant' && d.band) {
@@ -385,6 +395,56 @@ export class LevelScene extends Phaser.Scene {
     this.tweens.add({ targets: g, alpha: 0.9, duration: 220, yoyo: true, onComplete: () => g.destroy() });
   }
 
+  // ---------- Generations ----------
+  private seasonName() { return SEASONS[(state.season - 1) % SEASONS.length]; }
+
+  private retiredViews: Phaser.GameObjects.Container[] = [];
+  /** Retired crows sit along the high branch, newest nearest the trunk. */
+  private drawRetired() {
+    this.retiredViews.forEach(v => v.destroy());
+    this.retiredViews = [];
+    const p = this.retiredPerch;
+    if (!p || !state.lineage.length) return;
+    const n = state.lineage.length;
+    const step = Math.min(12, (p.w - 8) / Math.max(1, n - 1));
+    state.lineage.forEach((l, i) => {
+      const x = p.x + p.w - 6 - (n - 1 - i) * step;
+      const v = makeCrowView(this, lookFor(l)).container.setPosition(Math.round(x), p.y).setDepth(48);
+      (v.list as Phaser.GameObjects.Sprite[]).forEach(s => s.setFlipX(true));
+      this.retiredViews.push(v);
+    });
+  }
+
+  private openClutch() {
+    if (!state.clutch || this.modal) return;
+    this.toastTween?.stop(); this.toastText.setAlpha(0);
+    this.modal = new ClutchPanel(this, state.crow.name, state.clutch, (chosen: CrowData) => this.hatch(chosen));
+  }
+
+  private hatch(chosen: CrowData) {
+    const old = state.crow;
+    state.lineage.push({ name: old.name, type: old.type, mutation: old.mutation, gen: old.gen, bestFind: bestFind(old.found) });
+    state.crow = chosen;
+    state.season = 1;
+    state.clutch = null;
+    this.modal = null;
+    this.drawRetired();
+    // Swap the player's sprite for the new crow.
+    const { x, y, perch } = this.crow;
+    this.crow.view.destroy();
+    this.crow = new Crow(this, x, y, lookFor(chosen));
+    this.crow.placeOn(perch, x, y);
+    this.crow.update(0, this.controls, this.perches, this.zones);
+    this.cameras.main.startFollow(this.crow.view, true, CAMERA.lerp, CAMERA.lerp, 0, 10);
+    this.cameras.main.flash(300, 255, 255, 255, false);
+    this.toast(`${chosen.name} takes the nest. Spring.\n${old.name} watches from the high branch.`, 4200);
+  }
+
+  private openBook() {
+    this.toastTween?.stop(); this.toastText.setAlpha(0);
+    this.modal = new LineagePanel(this, state.lineage, state.crow, bestFind(state.crow.found), () => { this.modal = null; });
+  }
+
   // ---------- Flow ----------
   private go(region: string, spawn: string) {
     if (this.leaving) return;
@@ -398,7 +458,16 @@ export class LevelScene extends Phaser.Scene {
     state.dayT = 0;
     state.day += 1;
     const d = state.carried ? itemDef(state.carried).name.toLowerCase() : null;
-    state.pendingToast = d ? `Dusk. You glide home with the ${d}.` : 'Dusk. You glide home.';
+    const home = d ? `Dusk. You glide home with the ${d}.` : 'Dusk. You glide home.';
+    state.season += 1;
+    if (state.season > hatchling(state.crow.type).lifespan) {
+      // The crow's last season is over: a clutch waits in the nest.
+      const taken = [...state.lineage.map(l => l.name), state.crow.name];
+      state.clutch = makeClutch(state.crow.gen + 1, taken);
+      state.pendingToast = home;
+    } else {
+      state.pendingToast = `${home}\n${this.seasonName()} comes.`;
+    }
     this.go('home', 'default');
   }
 
@@ -407,6 +476,17 @@ export class LevelScene extends Phaser.Scene {
     this.controls.update();
     const c = this.controls;
 
+    if (this.modal instanceof ClutchPanel) {
+      if (c.leftPressed) this.modal.left();
+      if (c.rightPressed) this.modal.right();
+      if (c.grabPressed || c.flapPressed) this.modal.confirm();
+      return;
+    }
+    if (this.modal instanceof LineagePanel) {
+      if (c.bookPressed || c.shelfPressed || c.grabPressed) this.modal.close();
+      return;
+    }
+    if (c.bookPressed && !this.shelfOpen) { this.openBook(); return; }
     if (this.shelfOpen) {
       if (c.leftPressed) this.shelfSel = (this.shelfSel + ITEMS.length - 1) % ITEMS.length;
       if (c.rightPressed) this.shelfSel = (this.shelfSel + 1) % ITEMS.length;
@@ -423,7 +503,7 @@ export class LevelScene extends Phaser.Scene {
       this.slowT = Math.max(0, this.slowT - dt);
       if (this.slowT === 0) this.slowCd = SLOW_TIME.cooldown;
     } else if (c.slowPressed && bandFull('grey') && this.slowCd === 0) {
-      this.slowT = SLOW_TIME.duration;
+      this.slowT = hatchling(state.crow.type).slowTime;
     }
     const wdt = this.slowT > 0 ? dt * SLOW_TIME.worldScale : dt;
 

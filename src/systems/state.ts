@@ -8,7 +8,13 @@ export const state = {
   dayT: 0,                      // 0 = dawn, 1 = dusk; only advances while out of the hub
   day: 1,
   pendingToast: null as string | null,
+  season: 1,                    // 1..lifespan of the current crow; each completed run is a season
+  crow: null as unknown as import('./lineage').CrowData,
+  lineage: [] as import('./lineage').LineageEntry[],   // retired crows, oldest first
+  clutch: null as import('./lineage').CrowData[] | null, // eggs waiting to be chosen
 };
+
+export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 
 export type BandId = 'grey' | 'green' | 'red' | 'gold' | 'violet';
 export const BANDS = bandsData as { id: BandId; name: string; steps: number }[];

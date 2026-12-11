@@ -20,12 +20,13 @@ export interface BuiltWorld {
   nest: Perch | null;
   shelfAnchor: { x: number; y: number } | null;
   pillarTop: { x: number; y: number } | null;
+  retired: Perch | null;
   animated: ((dt: number) => void)[];
 }
 
 /** Builds a region's placeholder art and collision from its JSON layout. */
 export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
-  const out: BuiltWorld = { perches: [], zones: [], catRoofs: [], carLane: false, nest: null, shelfAnchor: null, pillarTop: null, animated: [] };
+  const out: BuiltWorld = { perches: [], zones: [], catRoofs: [], carLane: false, nest: null, shelfAnchor: null, pillarTop: null, retired: null, animated: [] };
   const G = r.groundY;
   const add = scene.add;
   const perch = (x: number, y: number, w: number, kind: PerchKind) => { const p = { x, y, w, kind }; out.perches.push(p); return p; };
@@ -164,7 +165,7 @@ export function buildWorld(scene: Phaser.Scene, r: Region): BuiltWorld {
       case 'retiredBranch': {
         const y = G - o.up;
         add.rectangle(o.x + o.w / 2, y + 1.5, o.w, 3, 0x7a5a40).setDepth(11);
-        perch(o.x, y, o.w, 'branch');
+        out.retired = perch(o.x, y, o.w, 'branch');
         break;
       }
       case 'gust':

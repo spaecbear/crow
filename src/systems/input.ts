@@ -11,6 +11,7 @@ export class Controls {
   slowPressed = false;
   cawPressed = false;
   shelfPressed = false;
+  bookPressed = false;
   leftPressed = false;
   rightPressed = false;
 
@@ -25,6 +26,7 @@ export class Controls {
   private touchSlow = false;
   private touchCaw = false;
   private touchShelf = false;
+  private touchBook = false;
   private buttonPointers = new Set<number>();
   readonly stick: Phaser.GameObjects.Container;
   private knob: Phaser.GameObjects.Arc;
@@ -33,7 +35,7 @@ export class Controls {
   constructor(private scene: Phaser.Scene) {
     const kb = scene.input.keyboard!;
     kb.addCapture('TAB,SPACE');
-    this.keys = kb.addKeys('SPACE,W,UP,A,D,LEFT,RIGHT,E,SHIFT,Q,T,TAB') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('SPACE,W,UP,A,D,LEFT,RIGHT,E,SHIFT,Q,T,TAB,L') as Record<string, Phaser.Input.Keyboard.Key>;
     const names = new Map(Object.entries(this.keys).map(([n, k]) => [k.keyCode, n]));
     kb.on('keydown', (e: KeyboardEvent) => {
       const n = names.get(e.keyCode);
@@ -79,7 +81,7 @@ export class Controls {
   }
 
   /** Register an on-screen button so its touches don't count as flap/steer. */
-  bindButton(obj: Phaser.GameObjects.GameObject, action: 'grab' | 'slow' | 'caw' | 'shelf') {
+  bindButton(obj: Phaser.GameObjects.GameObject, action: 'grab' | 'slow' | 'caw' | 'shelf' | 'book') {
     obj.setInteractive();
     obj.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
       this.buttonPointers.add(p.id);
@@ -89,6 +91,7 @@ export class Controls {
       if (action === 'slow') this.touchSlow = true;
       if (action === 'caw') this.touchCaw = true;
       if (action === 'shelf') this.touchShelf = true;
+      if (action === 'book') this.touchBook = true;
       ev.stopPropagation();
     });
   }
@@ -115,10 +118,11 @@ export class Controls {
     this.slowPressed = J(k.SHIFT) || this.touchSlow;
     this.cawPressed = J(k.Q) || this.touchCaw;
     this.shelfPressed = J(k.T) || J(k.TAB) || this.touchShelf;
+    this.bookPressed = J(k.L) || this.touchBook;
     this.leftPressed = J(k.A) || J(k.LEFT);
     this.rightPressed = J(k.D) || J(k.RIGHT);
 
-    this.touchFlapEdge = this.touchGrab = this.touchSlow = this.touchCaw = this.touchShelf = false;
+    this.touchFlapEdge = this.touchGrab = this.touchSlow = this.touchCaw = this.touchShelf = this.touchBook = false;
     this.pressed.clear();
   }
 }

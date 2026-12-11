@@ -50,6 +50,13 @@ const SHEEN: [number, number][][] = [
   [[8, 7], [9, 7], [10, 7]],
 ];
 
+const PATCH: [number, number][][] = [
+  [[5, 4], [6, 5], [4, 3]],
+  [[5, 8], [6, 8], [4, 8]],
+  [[6, 10], [7, 10], [6, 9]],
+  [[6, 9], [7, 9], [5, 9]],
+];
+
 function makeSheet(scene: Phaser.Scene, key: string, painter: (f: number, set: (x: number, y: number, c: string) => void) => void) {
   const tex = scene.textures.createCanvas(key, 16 * 4, 16)!;
   const ctx = tex.getContext();
@@ -63,13 +70,20 @@ function makeSheet(scene: Phaser.Scene, key: string, painter: (f: number, set: (
 export function generateSprites(scene: Phaser.Scene) {
   makeSheet(scene, 'crow-body', (f, set) => {
     BODY_FRAMES[f].forEach((row, y) => [...row].forEach((ch, x) => {
-      if (ch === '#') set(x, y, '#1a1a22');
-      if (ch === '>') set(x, y, '#3a3a40'); // beak
+      // Body is drawn white so each hatchling tints it (black, albino, ...).
+      if (ch === '#') set(x, y, '#ffffff');
+      if (ch === '>') set(x, y, '#b8b8c0'); // beak
     }));
   });
   makeSheet(scene, 'crow-eyes', (f, set) => set(EYE[f][0], EYE[f][1], '#ffffff'));
   makeSheet(scene, 'crow-tips', (f, set) => TIPS[f].forEach(([x, y]) => set(x, y, '#ffffff')));
   makeSheet(scene, 'crow-sheen', (f, set) => SHEEN[f].forEach(([x, y]) => set(x, y, '#ffffff')));
+  // Mutation layers.
+  makeSheet(scene, 'crow-patch', (f, set) => PATCH[f].forEach(([x, y]) => set(x, y, '#ffffff')));
+  makeSheet(scene, 'crow-crest', (f, set) => {
+    const hx = EYE[f][0] - 1;
+    [[hx, 5], [hx, 4], [hx + 1, 4], [hx - 1, 5]].forEach(([x, y]) => set(x, y, '#ffffff'));
+  });
 
   const g = scene.make.graphics({}, false);
   g.fillStyle(0xffffff).fillRect(0, 0, 1, 1);

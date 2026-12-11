@@ -6,7 +6,24 @@ export type PerchKind = 'branch' | 'wire' | 'roof' | 'ground' | 'nest';
 export interface Perch { x: number; y: number; w: number; kind: PerchKind }
 export interface Zone { x: number; y: number; w: number; h: number; type: 'updraft' | 'gust'; dir?: number }
 
-export interface CrowLook { body: number; eyes: number; tips: number | null; sheen: number | null }
+export interface CrowLook {
+  body: number; eyes: number; tips: number | null; sheen: number | null;
+  patch?: boolean; crest?: boolean;
+}
+
+/** Builds the layered crow sprite. Layers: body, eyes, feather tips, sheen, then mutations. */
+export function makeCrowView(scene: Phaser.Scene, look: CrowLook, frame = 3) {
+  const mk = (key: string) => scene.add.sprite(0, -8, key, frame);
+  const layers = [
+    mk('crow-body').setTint(look.body),
+    mk('crow-eyes').setTint(look.eyes),
+    mk('crow-tips').setTint(look.tips ?? 0).setVisible(look.tips !== null),
+    mk('crow-sheen').setTint(look.sheen ?? 0).setVisible(look.sheen !== null),
+    mk('crow-patch').setTint(0xf4f4f0).setVisible(!!look.patch),
+    mk('crow-crest').setTint(look.body).setVisible(!!look.crest),
+  ];
+  return { layers, container: scene.add.container(0, 0, layers) };
+}
 
 // The crow's position is its feet (bottom-center of the sprite).
 export class Crow {
@@ -32,13 +49,9 @@ export class Crow {
 
   constructor(scene: Phaser.Scene, x: number, y: number, look: CrowLook) {
     this.x = x; this.y = y;
-    const mk = (key: string) => scene.add.sprite(0, -8, key, 3);
-    const body = mk('crow-body').setTint(look.body);
-    const eyes = mk('crow-eyes').setTint(look.eyes);
-    const tips = mk('crow-tips').setTint(look.tips ?? 0).setVisible(look.tips !== null);
-    const sheen = mk('crow-sheen').setTint(look.sheen ?? 0).setVisible(look.sheen !== null);
-    this.layers = [body, eyes, tips, sheen];
-    this.view = scene.add.container(x, y, this.layers).setDepth(50);
+    const v = makeCrowView(scene, look);
+    this.layers = v.layers;
+    this.view = v.container.setPosition(x, y).setDepth(50);
   }
 
   update(dt: number, c: Controls, perches: Perch[], zones: Zone[]) {

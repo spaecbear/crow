@@ -39,7 +39,7 @@ export const ZONES = {
 export const CAMERA = { lerp: 0.12, lookAhead: 28 };
 
 export const SLOW_TIME = {
-  duration: 1.5,           // seconds of real time
+  // Duration is per hatchling type: "slowTime" in src/data/hatchlings.json.
   worldScale: 0.3,         // world speed while active (the crow keeps full speed)
   cooldown: 10,
 };

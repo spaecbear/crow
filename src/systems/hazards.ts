@@ -152,7 +152,7 @@ export class Farmer implements Hazard {
   constructor(scene: Phaser.Scene, private x1: number, private x2: number, private groundY: number) {
     this.x = (x1 + x2) / 2;
     // Feet sit on row 17 of the 24px frame.
-    this.s = scene.add.sprite(this.x, groundY, 'farmer', 0).setOrigin(0.5, 17 / 24).setScale(2).setDepth(44);
+    this.s = scene.add.sprite(this.x, groundY, 'farmer', 0).setOrigin(0.5, 1).setDepth(44);
   }
   update(dt: number, crow: CrowLike) {
     this.t -= dt;

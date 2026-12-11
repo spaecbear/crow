@@ -292,18 +292,52 @@ export function fx() {
 // ---------- Region hazards: farmer (16x24, walk, walk, wind-up, swing), owl (16x12, perched, swoop), slate ----------
 const pad = (rows, w) => rows.map(r => r.padEnd(w, '.').slice(0, w));
 export function hazards() {
-  const fp = { o: '#1c1824', h: '#c8a050', H: '#8a6a30', s: '#e0b088', c: '#6a7a4a', C: '#4a5a34', p: '#4a4058', w: '#7a5a30', m: '#d4d8e0', b: '#3a2a20' };
-  const head = ['...HHHHHH', '..hhhhhhhh', '....osso', '....ssso', '.....ss'];
-  const body = ['....cccc', '...cCccc', '...cCccs', '...cCcc', '....ccc', '....pppp'];
-  const legsA = ['....p..p', '...pp..p', '...bb..bb'];
-  const legsB = ['.....pp', '.....pp', '....bbb'];
-  const withPole = (rows, col) => rows.map(r => { const a = r.padEnd(16, '.').split(''); if (a[col] === '.') a[col] = 'w'; return a.join(''); });
-  const walk = legs => pad(['.........mmmmm', '.........m...w', ...withPole([...head, ...body, ...legs].slice(0, 15), 13)], 16);
-  const windup = pad(['..mmmm', '.m..w', '.....w', ...head.map(r => r), ...body, ...legsA, '', '', '', '', '', ''].slice(0, 24).map((r, i) => i > 2 && i < 8 ? r : r), 16);
-  const swing = pad([...head, ...body, '...ww', '..w..p..p', '.w..pp..p', 'w...bb..bb', 'mmmm', '.mmmmm', '', '', '', '', '', '', '', '', ''].slice(0, 24), 16);
-  const frames = [walk(legsA), walk(legsB), windup, swing].map(f => pad([...f, ...Array(24).fill('')].slice(0, 24), 16));
-  const img = new Img(64, 24);
-  frames.forEach((f, i) => img.grid(i * 16, 0, f, fp));
+  // Farmer at full detail: 32x40 frames, feet on the bottom row. Drawn facing left.
+  const FW = 32, FH = 40;
+  const C = { o: '#1c1824', hat: '#c8a050', hatD: '#8a6a30', band: '#5a3a20', skin: '#e0b088', skinD: '#b08060',
+    shirt: '#6a7a4a', shirtD: '#4a5a34', strap: '#3a3040', pants: '#4a4058', pantsD: '#342c40', boot: '#3a2a20',
+    pole: '#7a5a30', poleD: '#5a3e20', blade: '#d4d8e0', bladeD: '#8a90a0' };
+  const line = (img, x0, y0, x1, y1, c, t = 1) => {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); img.rect(x, y, t, t, c); }
+  };
+  const blade = (img, x, y, dir, down) => {
+    // A curved blade from the pole tip.
+    for (let i = 0; i < 12; i++) {
+      const bx = x + dir * i, by = y + (down ? 1 : -1) * Math.round((i * i) / 30);
+      img.px(bx, by, C.blade); img.px(bx, by + (down ? -1 : 1), i > 8 ? C.blade : C.bladeD);
+    }
+  };
+  const farmer = (img, ox, pose) => {
+    const step = pose === 0 ? 1 : pose === 1 ? -1 : 0;
+    // Scythe behind the body.
+    if (pose <= 1) { line(img, ox + 22, 10, ox + 22, 39, C.pole, 2); line(img, ox + 23, 10, ox + 23, 39, C.poleD); blade(img, ox + 22, 10, -1, true); }
+    if (pose === 2) { line(img, ox + 6, 4, ox + 26, 30, C.pole, 2); blade(img, ox + 6, 4, 1, false); }
+    // Legs and boots.
+    img.rect(ox + 12 + step, 30, 3, 7, C.pants); img.rect(ox + 17 - step, 30, 3, 7, C.pantsD);
+    img.rect(ox + 11 + step, 37, 5, 3, C.boot); img.rect(ox + 16 - step, 37, 5, 3, C.boot);
+    // Body: shirt with overall straps.
+    img.rect(ox + 11, 17, 10, 13, C.shirt); img.rect(ox + 11, 17, 2, 13, C.shirtD);
+    img.rect(ox + 13, 17, 1, 8, C.strap); img.rect(ox + 18, 17, 1, 8, C.strap);
+    img.rect(ox + 11, 25, 10, 5, C.pants);
+    // Head and hat (a wide straw brim).
+    img.rect(ox + 12, 9, 8, 8, C.skin); img.rect(ox + 12, 15, 8, 2, C.skinD);
+    img.px(ox + 13, 12, C.o); img.px(ox + 11, 13, C.skin);
+    img.rect(ox + 7, 7, 18, 2, C.hat); img.rect(ox + 11, 3, 10, 4, C.hat); img.rect(ox + 11, 6, 10, 1, C.band);
+    img.rect(ox + 7, 8, 18, 1, C.hatD);
+    // Arms holding the scythe.
+    if (pose <= 1) { img.rect(ox + 19, 18, 3, 8, C.shirtD); img.rect(ox + 20, 25, 3, 3, C.skin); }
+    if (pose === 2) { img.rect(ox + 8, 16, 4, 3, C.shirtD); img.rect(ox + 6, 14, 3, 3, C.skin); img.rect(ox + 19, 18, 4, 3, C.shirtD); }
+    if (pose === 3) {
+      // The swing: arms out front, the pole low and the blade sweeping forward along the ground.
+      img.rect(ox + 6, 21, 6, 3, C.shirtD); img.rect(ox + 4, 22, 3, 3, C.skin);
+      line(img, ox + 24, 20, ox + 14, 34, C.pole, 2);
+      blade(img, ox + 14, 34, -1, false);
+    }
+  };
+  const img = new Img(FW * 4, FH);
+  for (let i = 0; i < 4; i++) farmer(img, i * FW, i);
+  img.outline(C.o);
   img.save('farmer.png');
 
   const op = { o: '#141218', a: '#5a4a3a', b: '#8a7458', c: '#c8b090', e: '#f0d040', k: '#141218' };

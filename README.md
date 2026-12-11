@@ -50,6 +50,8 @@ Stamina refills only while perched. Walking off a perch gives 100 ms of coyote t
 
 All flight numbers are in `src/config.ts` (`FLIGHT`, `ZONES`, `CAMERA`), along with `SLOW_TIME`. Slow-time length per crow is `slowTime` in `hatchlings.json`. The flight code is `src/systems/crow.ts`.
 
+Auto pickup is on by default: fly over a find and it is yours. Press G to turn it off (and back on); the choice is remembered on that device. With it off, press E to grab. A find knocked loose by a hit can't be picked up again for 1.5 seconds.
+
 Down or S (or a downward swipe of the steering thumb) drops through the perch you stand on. The ground still catches you.
 
 The home nest is a wide woven bowl that holds one of every find: up to 36, piled in three staggered rows of 12.
@@ -60,7 +62,7 @@ Each area adds its own danger (a `hazards` list per region in `regions.json`, cl
 
 - Ashspire: rooftop cats and the car lane.
 - Emberwick: chimneys puff dark smoke, then throw a burst of sparks up through their updraft (`sparks`: x, up, every).
-- Wheatmoor: farmers (drawn at 2x, twice the crow's height) walk the field and wind up a scythe swing when you fly low nearby (`farmer`: x1, x2).
+- Wheatmoor: farmers (32x40 sprites, about two crows tall) walk the field and wind up a scythe swing when you fly low nearby (`farmer`: x1, x2).
 - Greywell: loose slates rattle on roof edges when you pass under, then drop; they reset after a few seconds (`slate`: x, up).
 - Duskmere: owls sit on pillars and rooftops and swoop at you when you come close (`owl`: x, up).
 

@@ -18,7 +18,7 @@ export function preloadArt(scene: Phaser.Scene) {
   for (const k of IMAGES) load.image(k, `${k}.png`);
   for (const k of CROW_LAYERS) load.spritesheet(k, `${k}.png`, { frameWidth: 16, frameHeight: 16 });
   load.spritesheet('cat', 'cat.png', { frameWidth: 16, frameHeight: 10 });
-  load.spritesheet('farmer', 'farmer.png', { frameWidth: 16, frameHeight: 24 });
+  load.spritesheet('farmer', 'farmer.png', { frameWidth: 32, frameHeight: 40 });
   load.spritesheet('owl', 'owl.png', { frameWidth: 16, frameHeight: 12 });
   load.image('slate', 'slate.png');
   load.image('spark', 'spark.png');

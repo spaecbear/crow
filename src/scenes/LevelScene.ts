@@ -18,6 +18,18 @@ import { buildWorld, Exit, perchBelow, Region } from '../systems/world';
 
 interface ItemDef { id: string; name: string; rarity: string; band?: string; flavor: string }
 const ITEMS: ItemDef[] = itemsData as ItemDef[];
+// Auto pickup: on by default, G toggles it; remembered on this device.
+const AUTO_KEY = 'the-crow.autograb';
+let auto: boolean | null = null;
+const autoGrab = () => {
+  if (auto === null) { try { auto = localStorage.getItem(AUTO_KEY) !== 'off'; } catch { auto = true; } }
+  return auto;
+};
+const toggleAutoGrab = () => {
+  auto = !autoGrab();
+  try { localStorage.setItem(AUTO_KEY, auto ? 'on' : 'off'); } catch { /* storage blocked: still toggles for now */ }
+  return auto;
+};
 const itemDef = (id: string) => ITEMS.find(i => i.id === id)!;
 /** Resonant and secret objects are carried in the beak to the nest; other finds go in the bag. */
 const carries = (id: string) => ['resonant', 'secret'].includes(itemDef(id).rarity);
@@ -47,11 +59,13 @@ class Pickup {
   sprite: Phaser.GameObjects.Image;
   glint: Phaser.GameObjects.Image | null = null;
   private t = Math.random() * 3;
+  wait = 0; // seconds before it can be picked up again (after being knocked loose)
   constructor(scene: Phaser.Scene, public id: string, public x: number, public y: number) {
     this.sprite = scene.add.image(x, y, `item-${id}`).setOrigin(0.5, 1).setDepth(30);
     if (itemDef(id).rarity === 'resonant') this.glint = scene.add.image(x, y - 6, 'glint').setDepth(31).setAlpha(0);
   }
   update(dt: number, perches: Perch[]) {
+    this.wait = Math.max(0, this.wait - dt);
     if (!this.resting) {
       const prevY = this.y;
       this.vy = Math.min(200, this.vy + 400 * dt);
@@ -206,6 +220,7 @@ export class LevelScene extends Phaser.Scene {
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', saveGame);
     this.events.once('shutdown', () => { document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', saveGame); });
+    this.input.keyboard!.on('keydown-G', () => this.toast(toggleAutoGrab() ? 'Auto pickup on.' : 'Auto pickup off. Press E to grab.', 1400));
     this.input.keyboard!.on('keydown-M', () => this.toast(sfx.toggleMute() ? 'Sound off.' : 'Sound on.', 900));
     this.input.on('pointerdown', () => sfx.unlock());
     this.input.keyboard!.on('keydown', () => sfx.unlock());
@@ -462,6 +477,7 @@ export class LevelScene extends Phaser.Scene {
     let best: Pickup | null = null, bd = GRAB_RANGE;
     for (const p of this.pickups) {
       if (state.carried && carries(p.id)) continue;
+      if (p.wait > 0) continue;
       const d = Phaser.Math.Distance.Between(this.crow.x, this.crow.y - 4, p.x, p.y - 4);
       if (d < bd) { bd = d; best = p; }
     }
@@ -500,7 +516,7 @@ export class LevelScene extends Phaser.Scene {
     if (!id) return;
     state.points = Math.max(0, state.points - (SCORE.value[itemDef(id).rarity] ?? 1));
     const p = new Pickup(this, id, this.crow.x, this.crow.y - 4);
-    p.vx = vx; p.vy = -50;
+    p.vx = vx; p.vy = -50; p.wait = 1.5;
     this.pickups.push(p);
     sfx.drop();
     this.toast(`Dropped the ${itemDef(id).name.toLowerCase()}.`, 1200);
@@ -509,7 +525,7 @@ export class LevelScene extends Phaser.Scene {
   private dropCarried(vx = 0) {
     if (!state.carried) return;
     const p = new Pickup(this, state.carried, this.crow.x, this.crow.y - 4);
-    p.vx = vx; p.vy = -40;
+    p.vx = vx; p.vy = -40; p.wait = 1.5;
     sfx.drop();
     this.pickups.push(p);
     state.carried = null;
@@ -741,7 +757,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Grab / drop / deposit
     const near = state.carried ? null : this.nearestPickup();
-    this.grabHint.setVisible(!!near);
+    this.grabHint.setVisible(!!near && !autoGrab());
     if (near) this.grabHint.setPosition(Math.round(near.x), Math.round(near.y) - 10);
     const onNest = !!this.nest && this.crow.perch === this.nest;
     if (state.carried && onNest) this.deposit();
@@ -750,6 +766,7 @@ export class LevelScene extends Phaser.Scene {
       this.newDayQueued = true;
       this.time.delayedCall(1200, () => this.dusk(true));
     }
+    else if (near && autoGrab()) this.grab(near);
     else if (c.grabPressed) {
       if (near) this.grab(near);
       else if (state.carried && !this.nest) this.dropCarried(this.crow.vx * 0.5);

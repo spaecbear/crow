@@ -88,6 +88,7 @@ export class LevelScene extends Phaser.Scene {
   private leaving = false;
   private duskWarned = false;
   private blockedShown = false;
+  private newDayQueued = false;
   private skySun?: Phaser.GameObjects.Arc;
   private skySunGlow?: Phaser.GameObjects.Arc;
   private timeText?: Phaser.GameObjects.BitmapText;
@@ -130,7 +131,7 @@ export class LevelScene extends Phaser.Scene {
     this.region = REGIONS.find(r => r.id === (data.region ?? 'home'))!;
     this.spawnKey = data.spawn ?? 'default';
     this.leaving = false;
-    this.duskWarned = false;
+    this.duskWarned = false; this.newDayQueued = false;
     this.slowT = 0;
     this.bandPips = []; this.slowBtn = []; this.modal = null;
     this.retiredViews = [];
@@ -587,16 +588,17 @@ export class LevelScene extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Level', { region, spawn }));
   }
 
-  private dusk() {
+  /** Ends the day. Home early (before sundown) keeps every point; caught by dusk keeps only part. */
+  private dusk(early = false) {
     if (this.leaving) return;
     state.dayT = 0;
     state.day += 1;
     // Most of the day's points fade overnight; the finds go back where they were.
-    state.points = Math.floor(state.points * SCORE.keepAtDusk);
+    if (!early) state.points = Math.floor(state.points * SCORE.keepAtDusk);
     state.shieldUsed = false; state.reviveUsed = false;
     state.bag = [];
     const d = state.carried ? itemDef(state.carried).name.toLowerCase() : null;
-    const home = d ? `Dusk. You glide home with the ${d}.` : 'Dusk. You glide home.';
+    const home = early ? 'Home before sundown. You keep every point.\nA new day.' : d ? `Dusk. You glide home with the ${d}.` : 'Dusk. You glide home.';
     state.season += 1;
     if (state.season > hatchling(state.crow.type).lifespan) {
       // The crow's last season is over: a clutch waits in the nest.
@@ -692,6 +694,11 @@ export class LevelScene extends Phaser.Scene {
     if (near) this.grabHint.setPosition(Math.round(near.x), Math.round(near.y) - 10);
     const onNest = !!this.nest && this.crow.perch === this.nest;
     if (state.carried && onNest) this.deposit();
+    // Back on the nest with daylight to spare: the day ends early and a new one begins.
+    if (onNest && r.id === 'home' && state.dayT > 0 && !this.newDayQueued) {
+      this.newDayQueued = true;
+      this.time.delayedCall(1200, () => this.dusk(true));
+    }
     else if (c.grabPressed) {
       if (near) this.grab(near);
       else if (state.carried && !this.nest) this.dropCarried(this.crow.vx * 0.5);

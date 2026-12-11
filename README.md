@@ -70,7 +70,8 @@ Regions run east in color order, each behind the last: Ashspire (Green), Emberwi
 - Picking up a common find scores points right away: common 1, uncommon 2, rare 4 (`SCORE` in `src/config.ts`).
 - When you reach a region's `pointsToReveal` (Ashspire: 8), those points are spent and the next hidden resonant object appears with a hum. Carry it home to the nest: only resonant objects restore color, and that color unlocks new crow types in later clutches.
 - A cat or car hit drops the resonant object you carry, or else your last find and its points.
-- At dusk half your points carry over (`keepAtDusk`), and the finds go back to their spots for the next day.
+- Land on the nest before sundown and the day ends early: you keep every point and a new day starts.
+- Caught out at dusk, only half your points carry over (`keepAtDusk`). Either way the finds go back to their spots for the next day.
 
 ## Art
 
